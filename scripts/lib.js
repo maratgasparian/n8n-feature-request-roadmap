@@ -115,8 +115,12 @@ function validateExtraction(signal, raw) {
   add("label_consistency", consistent, isReq ? "request" : "non_request");
   let grounded = null;
   if (isReq && typesOk) {
-    grounded = quoteGrounded(v.quote, signal.text) && wordCount(v.quote) >= 3;
-    add("quote_grounded", grounded, grounded ? "verbatim" : "quote not found verbatim in source");
+    const found = quoteGrounded(v.quote, signal.text);
+    const words = wordCount(v.quote);
+    const lengthOk = words >= 5 && words <= 25;
+    grounded = found && lengthOk;
+    const detail = !found ? "quote not found verbatim in source" : !lengthOk ? "quote has " + words + " words, want 5-25" : "verbatim";
+    add("quote_grounded", grounded, detail);
   }
   const schemaValid = checks.filter((c) => ["json_valid", "required_keys", "field_types", "enum_catalog_id", "enum_product_area", "enum_severity"].includes(c.id)).every((c) => c.pass);
   let status;

@@ -29,6 +29,18 @@ const good = JSON.stringify({ is_feature_request: true, normalized_need: "Abilit
 assert(L.validateExtraction(sig.S01, good).status === "accepted", "good extraction accepted");
 const halluc = good.replace("until we can log in through Okta", "we urgently need SSO for everyone");
 assert(L.validateExtraction(sig.S01, halluc).status === "rejected_ungrounded_quote", "hallucinated quote rejected");
+function withQuote(quote) {
+  return JSON.stringify({ is_feature_request: true, normalized_need: "Ability to log in with SSO", product_area: "security_admin", pain_severity: "blocker", quote, catalog_feature_id: "F01" });
+}
+const fourWord = L.validateExtraction(sig.S01, withQuote("log in through Okta"));
+assert(fourWord.status === "rejected_ungrounded_quote", "4-word verbatim quote rejected");
+assert(/5-25/.test(fourWord.checks.find((c) => c.id === "quote_grounded").detail), "short quote reports the 5-25 word rule: " + fourWord.checks.find((c) => c.id === "quote_grounded").detail);
+assert(L.validateExtraction(sig.S01, withQuote("until we can log in")).status === "accepted", "5-word verbatim quote accepted");
+const s01words = sig.S01.text.split(/\s+/);
+assert(L.validateExtraction(sig.S01, withQuote(s01words.slice(0, 25).join(" "))).status === "accepted", "25-word verbatim quote accepted");
+const longQuote = L.validateExtraction(sig.S01, withQuote(s01words.slice(0, 26).join(" ")));
+assert(longQuote.status === "rejected_ungrounded_quote", "26-word verbatim quote rejected");
+assert(/5-25/.test(longQuote.checks.find((c) => c.id === "quote_grounded").detail), "long quote reports the 5-25 word rule");
 assert(L.validateExtraction(sig.S01, good.replace('"F01"', '"F99"')).status === "rejected_schema", "unknown catalog id rejected");
 assert(L.validateExtraction(sig.S01, good.replace('"blocker"', '"urgent"')).status === "rejected_schema", "severity enum enforced");
 const incons = JSON.stringify({ is_feature_request: false, normalized_need: "", product_area: "none", pain_severity: "none", quote: "", catalog_feature_id: "F03" });
