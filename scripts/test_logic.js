@@ -176,6 +176,22 @@ const lowPair = L.evaluateGate(gateEv({ ranking: { topk_overlap: 1, spearman: 0.
 assert(lowPair.failed.includes("pairwise_f1"), "pairwise F1 below 0.9 blocks: " + JSON.stringify(lowPair.failed));
 assert(lowSpearman.warnings && lowSpearman.warnings.some((w) => w.id === "severity_exact_match" && w.blocker === false), "severity accuracy is a non-blocking warning");
 
+// --- disabled webhook must not choose the report write path
+const { runNode } = require("./bundle");
+const hooked = runNode("01_config.js", [{ json: { webhookUrl: "http://127.0.0.1/webhook/feature-roadmap/run", body: { report_dir: "/tmp/evil", llm_mode: "mock", model: "not-a-real-model", top_n: 2 } } }], {});
+assert(hooked[0].json.run_meta.trigger === "webhook", "webhook body is recognised");
+assert(hooked[0].json.config.model === "not-a-real-model", "non-path overrides still apply");
+assert(!String(hooked[0].json.config.report_dir).includes("/tmp/evil"), "external report_dir is ignored");
+assert(String(hooked[0].json.config.report_dir).endsWith("/.n8n-files/n8n-feature-roadmap/reports"), "report_dir stays the default reports directory");
+function prep(dir) {
+  return runNode("10_prepare_files.js", [{ json: { report: { stamp: "t", mode: "mock", quick_demo: false }, config: { report_dir: dir }, verdict: "needs_pm_review", headline: "h", markdown: "# m" } }], {})[0].json.report_paths.json;
+}
+assert(!prep("/tmp/evil").includes("/tmp/evil"), "prepare files rejects an arbitrary report_dir");
+assert(prep("/tmp/evil").includes("/.n8n-files/n8n-feature-roadmap/reports/"), "write path stays under the reports directory");
+assert(!prep((process.env.HOME || "") + "/.n8n-files/n8n-feature-roadmap/reports/../../../../tmp/pwned").includes("/tmp/pwned"), "report_dir traversal cannot escape");
+const builder = require("fs").readFileSync(require("path").join(__dirname, "build_and_upload.py"), "utf8");
+assert(/name="API Webhook \(disabled\)"[\s\S]{0,600}disabled=True/.test(builder), "webhook stays disabled");
+
 // --- end-to-end offline simulation (mock) and gate behaviour
 function sim(flags) {
   process.argv = ["node", "simulate.js", ...flags];

@@ -40,7 +40,8 @@ const CONFIG_DEFAULTS = {
 };
 
 const config = JSON.parse(JSON.stringify(CONFIG_DEFAULTS));
-for (const key of ["llm_mode", "quick_demo", "simulate_noisy_extraction", "model", "as_of_date", "report_dir", "top_n"]) {
+// report_dir is not taken from the request: the disabled webhook must not choose the write path.
+for (const key of ["llm_mode", "quick_demo", "simulate_noisy_extraction", "model", "as_of_date", "top_n"]) {
   if (body[key] !== undefined) config[key] = body[key];
 }
 config.quick_demo = config.quick_demo === true || config.quick_demo === "true";
