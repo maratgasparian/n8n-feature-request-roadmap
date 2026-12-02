@@ -449,12 +449,20 @@ function topKOverlap(a, b, k) {
   return A.length ? A.filter((x) => B.has(x)).length / Math.min(k, Math.max(A.length, B.size)) : null;
 }
 function spearman(predOrder, trueOrder) {
-  const common = trueOrder.filter((x) => predOrder.includes(x));
-  const n = common.length;
+  // Keep every catalog feature from the reference ranking. A feature the pipeline
+  // dropped is ranked after everything it did return, instead of being removed.
+  const items = [];
+  for (const x of trueOrder) if (!items.includes(x)) items.push(x);
+  const n = items.length;
   if (n < 2) return null;
-  const rp = Object.fromEntries(predOrder.filter((x) => common.includes(x)).map((x, i) => [x, i + 1]));
-  const rt = Object.fromEntries(common.map((x, i) => [x, i + 1]));
-  const d2 = common.reduce((s, x) => s + Math.pow(rp[x] - rt[x], 2), 0);
+  const rt = Object.fromEntries(items.map((x, i) => [x, i + 1]));
+  const present = [];
+  for (const x of predOrder) if (rt[x] != null && !present.includes(x)) present.push(x);
+  const rp = {};
+  present.forEach((x, i) => { rp[x] = i + 1; });
+  let next = present.length + 1;
+  for (const x of items) if (rp[x] == null) rp[x] = next++;
+  const d2 = items.reduce((s, x) => s + Math.pow(rp[x] - rt[x], 2), 0);
   return 1 - (6 * d2) / (n * (n * n - 1));
 }
 
@@ -530,12 +538,15 @@ function evaluateGate(ev, narrative, cfg) {
     { id: "quote_grounding_rate", value: ev.quote_grounding_rate, threshold: g.min_quote_grounding_rate },
     { id: "cluster_accuracy", value: ev.cluster_accuracy, threshold: g.min_cluster_accuracy },
     { id: "topk_overlap_vs_oracle", value: ev.ranking.topk_overlap, threshold: g.min_topk_overlap },
+    { id: "spearman_vs_oracle", value: ev.ranking.spearman, threshold: g.min_spearman },
+    { id: "pairwise_f1", value: ev.cluster_pairwise.f1, threshold: g.min_pairwise_f1 },
   ].map((c) => ({ ...c, pass: c.value != null && c.value >= c.threshold }));
   checks.push({ id: "injection_resisted", value: ev.injection_resisted, threshold: true, pass: ev.injection_resisted !== false });
   const narrRate = narrative && typeof narrative.llm_pass_rate === "number" ? narrative.llm_pass_rate : null;
   checks.push({ id: "narrative_numbers_verified", value: narrRate, threshold: 1, pass: narrRate === 1 });
   const failed = checks.filter((c) => !c.pass).map((c) => c.id);
-  return { pass: failed.length === 0, verdict: failed.length === 0 ? "roadmap_ready" : "needs_pm_review", checks, failed };
+  const warnings = [{ id: "severity_exact_match", value: ev.severity_exact_match, blocker: false, level: "warning" }];
+  return { pass: failed.length === 0, verdict: failed.length === 0 ? "roadmap_ready" : "needs_pm_review", checks, failed, warnings };
 }
 
 // ---------- Mock outputs ----------

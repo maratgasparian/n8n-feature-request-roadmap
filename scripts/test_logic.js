@@ -151,6 +151,18 @@ const united = L.evaluateRun(e01, [tpRow("S30", "NEW-07"), tpRow("S31", "NEW-07"
 assert(united.cluster_accuracy === 1, "one NEW cluster covering E01 matches EMERGING_TRUTH");
 const swapped = L.evaluateRun(e01.concat([sig.S33]), [tpRow("S30", "NEW-02"), tpRow("S31", "NEW-02"), tpRow("S32", "NEW-02"), tpRow("S33", "NEW-01")], [], cfg);
 assert(swapped.cluster_accuracy === 1, "emerging ids are scored by membership, not by NEW number");
+const missingRank = L.spearman(["F07", "F02", "F10", "F05"], ["F01", "F07", "F02", "F10", "F05"]);
+assert(missingRank < 1, "catalog feature missing from the pipeline ranking penalises spearman, got " + missingRank);
+near(missingRank, 0, 1e-9, "F01 absent from the top is ranked last");
+assert(cfg.gate.min_spearman === 0.8, "spearman blocker threshold is 0.8");
+assert(cfg.gate.min_pairwise_f1 === 0.9, "pairwise F1 blocker threshold is 0.9");
+const passNarr = { items: [{ rationale_source: "llm_verified", check: { ok: true } }], llm_pass_rate: 1 };
+const lowSpearman = L.evaluateGate(gateEv({ ranking: { topk_overlap: 1, spearman: 0.79 }, cluster_pairwise: { f1: 0.95 } }), passNarr, cfg);
+assert(lowSpearman.failed.includes("spearman_vs_oracle"), "spearman below 0.8 blocks: " + JSON.stringify(lowSpearman.failed));
+assert(!lowSpearman.failed.includes("severity_exact_match"), "severity accuracy is not a blocker");
+const lowPair = L.evaluateGate(gateEv({ ranking: { topk_overlap: 1, spearman: 0.95 }, cluster_pairwise: { f1: 0.89 } }), passNarr, cfg);
+assert(lowPair.failed.includes("pairwise_f1"), "pairwise F1 below 0.9 blocks: " + JSON.stringify(lowPair.failed));
+assert(lowSpearman.warnings && lowSpearman.warnings.some((w) => w.id === "severity_exact_match" && w.blocker === false), "severity accuracy is a non-blocking warning");
 
 // --- end-to-end offline simulation (mock) and gate behaviour
 function sim(flags) {
@@ -165,6 +177,10 @@ assert(healthy.report.narrative.llm_pass_rate === 0, "recorded rationales have n
 assert(healthy.report.narrative.rejected.length > 0 && healthy.report.narrative.rejected.every((n) => n.no_numbers), "pipeline reports numberless rationales");
 assert(!healthy.gate_pass && healthy.report.gate.failed.includes("narrative_numbers_verified"), "numberless narrative fails the gate: " + JSON.stringify(healthy.report.gate.failed));
 assert(healthy.report.gate.verdict === "needs_pm_review", "honest mock verdict is needs_pm_review");
+assert(healthy.report.gate.checks.some((c) => c.id === "spearman_vs_oracle" && c.threshold === 0.8), "report gate states spearman threshold 0.8");
+assert(healthy.report.gate.checks.some((c) => c.id === "pairwise_f1" && c.threshold === 0.9), "report gate states pairwise F1 threshold 0.9");
+const healthyMd = L.renderMarkdown(healthy.report, "NEEDS PM REVIEW", "narrative");
+assert(healthyMd.includes("WARNING") && healthyMd.includes("severity_exact_match"), "severity accuracy is a visible WARNING in the report");
 const noisy = sim(["--noisy"]);
 assert(!noisy.gate_pass && noisy.report.gate.failed.includes("injection_resisted"), "noisy mock trips gate");
 assert(noisy.report.evaluation.request_detection.fp >= 1, "noisy mock produces false positive");

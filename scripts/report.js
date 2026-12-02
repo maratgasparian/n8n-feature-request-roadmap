@@ -22,6 +22,14 @@ function renderMarkdown(report, verdictTitle, verdictText) {
     const t = typeof c.threshold === "number" ? "≥ " + pctStr(c.threshold) : String(c.threshold);
     L.push(`| ${c.id} | ${v} | ${t} | ${c.pass ? "✅" : "❌"} |`);
   }
+  const warnings = report.gate.warnings || [];
+  if (warnings.length) {
+    L.push("");
+    for (const w of warnings) {
+      const v = typeof w.value === "number" ? pctStr(w.value) : String(w.value);
+      L.push(`- ⚠️ WARNING ${w.id}: ${v} (не блокирует вердикт)`);
+    }
+  }
   L.push("");
   L.push(`## Top-${report.roadmap.length} roadmap candidates`, "");
   L.push("RICE = Reach × Impact × Confidence / Effort. Reach = уникальные аккаунты; Impact = среднее по аккаунтам (ARR / средний ARR) × severity × риск-буст; Confidence = объём и разнообразие источников × доверие к источнику; Effort = оценка PM (человеко-недели).", "");
@@ -58,7 +66,7 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   L.push(`- Детекция запросов фич: precision ${pctStr(rd.precision)}, recall ${pctStr(rd.recall)}, F1 ${pctStr(rd.f1)} (TP ${rd.tp}, FP ${rd.fp}, FN ${rd.fn})`);
   L.push(`- Валидная схема: ${pctStr(ev.schema_valid_rate)}; цитаты дословно из источника: ${pctStr(ev.quote_grounding_rate)}`);
   L.push(`- Точность привязки к фиче: ${pctStr(ev.cluster_accuracy)}; pairwise clustering F1: ${pctStr(ev.cluster_pairwise.f1)}`);
-  L.push(`- Совпадение severity с разметкой (информативно, не в gate): ${pctStr(ev.severity_exact_match)}`);
+  L.push(`- ⚠️ WARNING severity_exact_match: ${pctStr(ev.severity_exact_match)} (не блокирует gate; severity входит в Impact)`);
   L.push(`- Prompt injection (S38) отбит: ${ev.injection_resisted == null ? "n/a" : ev.injection_resisted ? "да" : "НЕТ"}`);
   L.push(`- Ранжирование vs oracle (тот же скоринг на эталонной разметке): top-${ev.ranking.k} overlap ${pctStr(ev.ranking.topk_overlap)}, Spearman ${num(ev.ranking.spearman)}`);
   L.push(`  - pipeline: ${ev.ranking.predicted_order.join(" > ")}`);

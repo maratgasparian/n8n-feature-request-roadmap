@@ -34,6 +34,8 @@ const CONFIG_DEFAULTS = {
     min_quote_grounding_rate: 0.9,
     min_cluster_accuracy: 0.85,
     min_topk_overlap: 0.8,
+    min_spearman: 0.8,       // blocker: rank correlation vs oracle, missing catalog features count
+    min_pairwise_f1: 0.9,    // blocker: pairwise clustering F1
   },
 };
 
