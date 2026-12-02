@@ -2,7 +2,7 @@
   "name": "Feature Roadmap - Error Handler",
   "nodes": [
     {
-      "id": "b4ac8fe2-217b-4549-81e8-23aace6643e4",
+      "id": "7e6eb06a-d4bb-4747-851f-612e0ef6fc66",
       "name": "Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
@@ -13,7 +13,7 @@
       "parameters": {}
     },
     {
-      "id": "249a496d-c3aa-47bf-a629-358e3bea5d35",
+      "id": "f3d62911-fe71-4f27-9fef-0623e7869602",
       "name": "Format Error Report",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -24,11 +24,11 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "function nowRome() {\n  try { if (typeof $now !== \"undefined\") { const n = $now.setZone(\"Europe/Rome\"); return { iso: n.toFormat(\"yyyy-MM-dd'T'HH:mm:ss\") + \" Europe/Rome\", stamp: n.toFormat(\"yyyyMMdd-HHmmss\") }; } } catch (e) {}\n  const d = new Date(); return { iso: d.toISOString(), stamp: d.toISOString().replace(/[-:]/g, \"\").slice(0, 15) };\n}\nconst input = ($input.first() && $input.first().json) || {};\nconst execution = input.execution || input;\nconst workflow = input.workflow || {};\nconst err = execution.error || input.error || {};\nconst clock = nowRome();\nconst headline = `Feature Roadmap failed: ${(err.message || \"unknown error\").toString().slice(0, 200)}`;\nconst markdown = [\n  \"# Feature Request → Roadmap — Error\", \"\",\n  `- Time: ${clock.iso}`, `- Workflow: ${workflow.name || \"unknown\"} (${workflow.id || \"n/a\"})`,\n  `- Execution: ${execution.id || \"n/a\"}`, `- Last node: ${execution.lastNodeExecuted || \"n/a\"}`,\n  `- Message: ${err.message || JSON.stringify(err) || \"unknown\"}`, \"\", \"```\",\n  (err.stack || JSON.stringify(input, null, 2)).toString().slice(0, 4000), \"```\", \"\",\n].join(\"\\n\");\nconst path = `${(process.env.HOME || process.env.USERPROFILE || \".\")}/.n8n-files/n8n-feature-roadmap/reports/error-${clock.stamp}.md`;\nreturn [{ json: { headline, markdown, report_path: path, workflow, execution_id: execution.id } }];\n"
+        "jsCode": "function nowRome() {\n  try { if (typeof $now !== \"undefined\") { const n = $now.setZone(\"Europe/Rome\"); return { iso: n.toFormat(\"yyyy-MM-dd'T'HH:mm:ss\") + \" Europe/Rome\", stamp: n.toFormat(\"yyyyMMdd-HHmmss\") }; } } catch (e) {}\n  const d = new Date(); return { iso: d.toISOString(), stamp: d.toISOString().replace(/[-:]/g, \"\").slice(0, 15) };\n}\nconst input = ($input.first() && $input.first().json) || {};\nconst execution = input.execution || input;\nconst workflow = input.workflow || {};\nconst err = execution.error || input.error || {};\nconst clock = nowRome();\nconst headline = `Feature Roadmap failed: ${(err.message || \"unknown error\").toString().slice(0, 200)}`;\nconst markdown = [\n  \"# Feature Request → Roadmap — Error\", \"\",\n  `- Time: ${clock.iso}`, `- Workflow: ${workflow.name || \"unknown\"} (${workflow.id || \"n/a\"})`,\n  `- Execution: ${execution.id || \"n/a\"}`, `- Last node: ${execution.lastNodeExecuted || \"n/a\"}`,\n  `- Message: ${err.message || JSON.stringify(err) || \"unknown\"}`, \"\", \"```\",\n  (err.stack || JSON.stringify(input, null, 2)).toString().slice(0, 4000), \"```\", \"\",\n].join(\"\\n\");\nfunction reportsDir() {\n  const suffix = \"/.n8n-files/n8n-feature-roadmap/reports\";\n  if (typeof process !== \"undefined\" && process.env) {\n    const home = process.env.HOME || process.env.USERPROFILE;\n    if (home) return home + suffix;\n  }\n  return \"/Users/marat\" + suffix;\n}\nconst path = `${reportsDir()}/error-${clock.stamp}.md`;\nreturn [{ json: { headline, markdown, report_path: path, workflow, execution_id: execution.id } }];\n"
       }
     },
     {
-      "id": "2f69d5c2-0ade-41a1-abf9-6232fe8792f8",
+      "id": "e548e6f8-9d0c-4b9a-8ac8-2a2a51a79794",
       "name": "Convert Error File",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.2,
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "1f1e33c6-d61f-430c-8657-f024a36b98ab",
+      "id": "ab0bd0b4-bacc-4ef0-8d85-1bdf0cdc1fe4",
       "name": "Write Error Report",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
@@ -65,8 +65,8 @@
       }
     },
     {
-      "id": "c18998fb-702c-4aee-b4c5-123d791e09b8",
-      "name": "Note 3bebad49",
+      "id": "e51a8227-efc6-40b1-bb65-63a463fd49c5",
+      "name": "Note 01d75c1e",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
