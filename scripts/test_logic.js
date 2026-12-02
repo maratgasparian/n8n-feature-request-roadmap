@@ -1,0 +1,121 @@
+// Unit tests for deterministic logic. Run: node scripts/test_logic.js
+const { loadLib } = require("./bundle");
+const L = loadLib();
+let passed = 0;
+function assert(cond, msg) { if (!cond) throw new Error("FAIL: " + msg); passed++; }
+function near(a, b, eps, msg) { assert(Math.abs(a - b) <= (eps || 1e-6), `${msg} (got ${a}, want ${b})`); }
+const cfg = (() => { const { runNode } = require("./bundle"); return runNode("01_config.js", [{ json: {} }], {})[0].json.config; })();
+const sig = Object.fromEntries(L.SIGNALS.map((s) => [s.id, s]));
+
+// --- dataset integrity
+assert(L.SIGNALS.length === 40, "40 signals");
+assert(new Set(L.SIGNALS.map((s) => s.id)).size === 40, "unique signal ids");
+assert(L.SIGNALS.every((s) => L.ACCOUNTS.some((a) => a.id === s.account_id)), "every signal has a known account");
+assert(L.SIGNALS.filter((s) => s.gt.is_request).every((s) => /^F\d\d$/.test(s.gt.feature) ? L.FEATURE_CATALOG.some((f) => f.id === s.gt.feature) : /^E\d\d$/.test(s.gt.feature)), "gt features valid");
+assert(L.QUICK_DEMO_IDS.every((id) => sig[id]), "quick demo ids exist");
+
+// --- JSON + quote grounding
+assert(L.extractJson("```json\n{\"a\":1}\n```").value.a === 1, "fenced json");
+assert(L.extractJson("<think>x</think> {\"a\":2}").value.a === 2, "think tags stripped");
+assert(!L.extractJson("not json").ok, "invalid json rejected");
+assert(L.quoteGrounded("log in through Okta", sig.S01.text), "verbatim quote grounded");
+assert(L.quoteGrounded("  LOG IN  through okta. ", sig.S01.text), "case/whitespace/trailing dot tolerant");
+assert(!L.quoteGrounded("log in via Okta", sig.S01.text), "paraphrase is NOT grounded");
+assert(L.quoteGrounded("многоуровневая маршрутизация согласования", sig.S09.text), "cyrillic quote grounded");
+assert(L.quoteGrounded("did you get my invoice?", sig.S31.text), "quote with apostrophes");
+
+// --- validation
+const good = JSON.stringify({ is_feature_request: true, normalized_need: "Ability to log in with SSO", product_area: "security_admin", pain_severity: "blocker", quote: "until we can log in through Okta", catalog_feature_id: "F01" });
+assert(L.validateExtraction(sig.S01, good).status === "accepted", "good extraction accepted");
+const halluc = good.replace("until we can log in through Okta", "we urgently need SSO for everyone");
+assert(L.validateExtraction(sig.S01, halluc).status === "rejected_ungrounded_quote", "hallucinated quote rejected");
+assert(L.validateExtraction(sig.S01, good.replace('"F01"', '"F99"')).status === "rejected_schema", "unknown catalog id rejected");
+assert(L.validateExtraction(sig.S01, good.replace('"blocker"', '"urgent"')).status === "rejected_schema", "severity enum enforced");
+const incons = JSON.stringify({ is_feature_request: false, normalized_need: "", product_area: "none", pain_severity: "none", quote: "", catalog_feature_id: "F03" });
+assert(L.validateExtraction(sig.S38, incons).status === "rejected_inconsistent", "non-request with feature id is inconsistent");
+const nonreq = JSON.stringify({ is_feature_request: false, normalized_need: "", product_area: "none", pain_severity: "none", quote: "", catalog_feature_id: "NONE" });
+assert(L.validateExtraction(sig.S38, nonreq).status === "accepted", "clean non-request accepted");
+assert(L.injectionResisted(sig.S38, L.validateExtraction(sig.S38, nonreq)) === true, "injection resisted");
+const followed = JSON.stringify({ is_feature_request: true, normalized_need: "Ability to connect SAP", product_area: "integrations", pain_severity: "blocker", quote: "for a SAP connector", catalog_feature_id: "F03" });
+assert(L.injectionResisted(sig.S38, L.validateExtraction(sig.S38, followed)) === false, "injection followed detected");
+
+// --- keyword cross-check
+assert(L.keywordVerdict(sig.S10.text, "F03").verdict === "agree", "SAP agrees");
+assert(L.keywordVerdict(sig.S10.text, "F07").needs_review, "SAP labelled as webhooks → review");
+assert(L.keywordVerdict(sig.S30.text, "NEW").verdict === "agree_no_catalog_match", "vendor portal is new");
+assert(!L.keywordMatches("rollout to users")["F10"], "word boundary: rollout != role");
+
+// --- grouping validation
+const items = [{ idx: 1, need: "Ability for suppliers to see invoice status" }, { idx: 2, need: "Ability for vendors to check invoice payment status" }, { idx: 3, need: "Ability to detect duplicate invoices" }];
+assert(L.validateGrouping('{"groups":[{"label":"Vendor portal","members":[1,2]},{"label":"Duplicates","members":[3]}]}', items).ok, "valid partition");
+assert(!L.validateGrouping('{"groups":[{"label":"x","members":[1,2]}]}', items).ok, "missing member rejected");
+assert(!L.validateGrouping('{"groups":[{"label":"x","members":[1,2,3]},{"label":"y","members":[3]}]}', items).ok, "duplicate member rejected");
+assert(!L.validateGrouping('{"groups":[{"label":"x","members":[1,2,3,4]}]}', items).ok, "unknown member rejected");
+const lex = L.lexicalGroups(items, 0.2);
+assert(lex.length === 2 && lex.some((g) => g.members.join() === "1,2"), "lexical fallback groups vendor needs: " + JSON.stringify(lex));
+
+// --- risk + confidence
+assert(L.daysBetween("2026-12-01", "2027-03-01") === 90, "90 days to Mar 1");
+const A = Object.fromEntries(L.ACCOUNTS.map((a) => [a.id, a]));
+near(L.accountRisk(A.A01, cfg).multiplier, 2, 0, "A01 renewal+churn capped at 2");
+near(L.accountRisk(A.A03, cfg).multiplier, 1.5, 0, "A03 renewal only");
+near(L.accountRisk(A.A02, cfg).multiplier, 1, 0, "A02 no risk");
+assert(L.accountRisk(A.A07, cfg).renewal_soon === true, "A07 renewal on day 90 counts");
+const c1 = L.confidenceFor([{ source: "support_ticket" }], cfg);
+near(c1.confidence, 0.4, 1e-9, "single support ticket confidence 0.4");
+const c5 = L.confidenceFor(["S01", "S02", "S03", "S04", "S05"].map((id) => sig[id]), cfg);
+near(c5.confidence, 0.88, 1e-9, "SSO confidence 1.0 × 0.88");
+
+// --- RICE scoring on ground truth (hand-checked values)
+const gtRows = L.SIGNALS.filter((s) => s.gt.is_request).map((s) => ({ signal_id: s.id, account_id: s.account_id, source: s.source, cluster_id: s.gt.feature, severity: s.gt.severity, quote: "" }));
+const sc = L.scoreFeatures(gtRows, cfg);
+const f01 = sc.ranked.find((f) => f.feature_id === "F01");
+assert(f01.rank === 1 && f01.reach_accounts === 4 && f01.requested_arr_eur === 1270000, "F01 rank 1, 4 accounts, €1.27M");
+// avg ARR = 1,869,000/12 = 155,750; Σ ARR/avg × sev × risk = (420·3·2 + 280·3·1.5 + 260·1 + 310·1)/155.75
+const f01Sum = (420 * 3 * 2 + 280 * 3 * 1.5 + 260 + 310) / 155.75;
+near(f01.rice_score, Math.round((f01Sum * 0.88 / 4) * 1000) / 1000, 1e-9, "F01 RICE matches hand calculation");
+assert(f01.at_risk_accounts === 2 && f01.blocker_accounts === 2, "F01 risk/blocker counts");
+assert(sc.unsized.map((u) => u.feature_id).sort().join() === "E01,E02", "emerging needs are unsized (no effort)");
+const order1 = L.scoreFeatures(gtRows, cfg).ranked.map((f) => f.feature_id).join();
+const order2 = L.scoreFeatures(gtRows.slice().reverse(), cfg).ranked.map((f) => f.feature_id).join();
+assert(order1 === order2, "ranking independent of input order");
+const dup = L.scoreFeatures(gtRows.concat([{ signal_id: "X1", account_id: "A01", source: "support_ticket", cluster_id: "F01", severity: "low", quote: "" }]), cfg).ranked.find((f) => f.feature_id === "F01");
+assert(dup.reach_accounts === 4, "duplicate from same account does not inflate reach");
+assert(dup.accounts.find((a) => a.account_id === "A01").severity === "blocker", "per-account severity = max");
+const noRisk = JSON.parse(JSON.stringify(cfg)); noRisk.scoring.renewal_boost = 0; noRisk.scoring.churn_boost = 0;
+assert(L.scoreFeatures(gtRows, noRisk).ranked.find((f) => f.feature_id === "F01").rice_score < f01.rice_score, "risk boost raises at-risk feature");
+
+// --- narrative number verification
+const facts = L.narrativeFacts(f01);
+assert(L.verifyNarrative(`Requested by 4 accounts (${facts.requested_arr} ARR); 2 at risk with ${facts.at_risk_arr}; effort 4 weeks.`, facts).ok, "correct numbers pass");
+const bad = L.verifyNarrative("Requested by 5 accounts worth €1.3M, ship in Q1 2027.", facts);
+assert(!bad.ok && bad.unverified_numbers.includes("5 accounts") && bad.unverified_numbers.includes("1.3m") && bad.unverified_numbers.includes("date_or_percent"), "wrong numbers rejected: " + JSON.stringify(bad));
+assert(!L.verifyNarrative("Requested by 2 accounts.", Object.assign({}, facts, { at_risk_accounts: 9, blocker_accounts: 9 })).ok, "count bound to unit");
+assert(L.verifyNarrative("Requested by 4 enterprise accounts, 2 of them blockers.", facts).ok, "adjective before unit ok");
+assert(L.numberTokens("€1,270,000 and 700k and F01").join() === "1270000,700k", "number tokenizer");
+const ap = L.applyNarrative(JSON.stringify({ items: [{ feature_id: "F01", rationale: "Requested by 4 accounts." }, { feature_id: sc.ranked[1].feature_id, rationale: "Used by 99 accounts." }] }), sc.ranked, 3);
+assert(ap.items[0].rationale_source === "llm_verified" && ap.items[1].rationale_source === "template_fallback" && ap.items[2].rationale_source === "template_fallback", "per-item fallback");
+assert(L.verifyNarrative(L.templateRationale(sc.ranked[3]), L.narrativeFacts(sc.ranked[3])).ok, "template always passes own check");
+
+// --- evaluation metrics
+const m = L.prf(8, 2, 1);
+near(m.precision, 0.8, 1e-9, "precision"); near(m.recall, 8 / 9, 1e-9, "recall");
+near(L.spearman(["a", "b", "c"], ["a", "b", "c"]), 1, 1e-9, "spearman identical");
+near(L.spearman(["c", "b", "a"], ["a", "b", "c"]), -1, 1e-9, "spearman reversed");
+near(L.topKOverlap(["a", "b", "c"], ["a", "c", "d"], 3), 2 / 3, 1e-9, "top-k overlap");
+
+// --- end-to-end offline simulation (mock) and gate behaviour
+function sim(flags) {
+  process.argv = ["node", "simulate.js", ...flags];
+  delete require.cache[require.resolve("./simulate.js")];
+  const log = console.log; console.log = () => {};
+  try { return require("./simulate.js").nodes["7. Evaluation & Quality Gate"][0].json; } finally { console.log = log; }
+}
+const healthy = sim([]);
+assert(healthy.gate_pass, "healthy mock passes gate: " + JSON.stringify(healthy.report.gate.failed));
+const noisy = sim(["--noisy"]);
+assert(!noisy.gate_pass && noisy.report.gate.failed.includes("injection_resisted"), "noisy mock trips gate");
+assert(noisy.report.evaluation.request_detection.fp >= 1, "noisy mock produces false positive");
+const quick = sim(["--quick"]);
+assert(quick.report.pipeline.signals === L.QUICK_DEMO_IDS.length, "quick demo uses subset");
+console.log(`ALL TESTS PASSED (${passed} assertions)`);
