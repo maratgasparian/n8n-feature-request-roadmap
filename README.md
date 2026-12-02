@@ -15,7 +15,7 @@ n8n + local LLM pipeline that turns messy customer signals into a ranked roadmap
 1. `open -a Ollama`, then `~/Projects/start-n8n.sh`. Keep the terminal open.
 2. Open [the pipeline](http://localhost:5678/workflow/kHLZzx1g0SFFgxtd).
 3. Click **Execute workflow**. If Ollama is off, `auto` falls back to mock (replay of the recorded live run, labeled MOCK). For a short demo set `quick_demo: true`.
-4. Reports are written to `~/.n8n-files/n8n-feature-roadmap/reports/`.
+4. Reports are written to `~/.n8n-files/n8n-feature-roadmap/reports/`. Sanitized samples are in [`examples/`](./examples/).
 5. Without n8n: `node scripts/test_logic.js` and `node scripts/simulate.js --md`.
 6. Stop n8n with `Ctrl+C` in that terminal.
 

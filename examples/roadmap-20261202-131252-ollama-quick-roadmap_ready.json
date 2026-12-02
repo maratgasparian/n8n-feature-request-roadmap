@@ -1,0 +1,849 @@
+{
+  "headline": "Roadmap ready: top-1 SAML SSO (Okta / Azure AD)",
+  "verdict": "roadmap_ready",
+  "title": "Feature Request → Roadmap Prioritization",
+  "data_label": "SYNTHETIC DEMO DATA — вымышленный продукт Procura, вымышленные клиенты",
+  "generated_at": "2026-12-02T13:12:52 Europe/Rome",
+  "stamp": "20261202-131252",
+  "mode": "ollama",
+  "mode_reason": "explicit",
+  "mock": false,
+  "output_sources": [
+    "live_ollama"
+  ],
+  "simulate_noisy_extraction": false,
+  "model": "qwen2.5:14b",
+  "quick_demo": true,
+  "as_of_date": "2026-12-01",
+  "runtime_s": 153,
+  "llm_latency": {
+    "calls": 14,
+    "p50_ms": 8743,
+    "p95_ms": 11526,
+    "grouping_ms": 3608,
+    "narrative_ms": 27166
+  },
+  "dataset": {
+    "meta": {
+      "label": "SYNTHETIC DEMO DATA — вымышленный продукт Procura, вымышленные клиенты",
+      "product": "Procura — B2B SaaS для автоматизации входящих счетов (accounts payable)",
+      "currency": "EUR",
+      "version": "2026-12-02.v1"
+    },
+    "accounts": 12,
+    "catalog": 12,
+    "signals_total": 40,
+    "signals_in_run": 14
+  },
+  "config": {
+    "scoring": {
+      "severity_multiplier": {
+        "blocker": 3,
+        "high": 2,
+        "medium": 1,
+        "low": 0.5
+      },
+      "renewal_window_days": 90,
+      "renewal_boost": 0.5,
+      "churn_boost": 0.5,
+      "max_risk_multiplier": 2,
+      "confidence_base": 0.4,
+      "confidence_per_extra_signal": 0.15,
+      "confidence_per_extra_source": 0.1,
+      "source_credibility": {
+        "support_ticket": 1,
+        "nps_review": 0.9,
+        "sales_call": 0.8,
+        "csm_note": 0.7
+      }
+    },
+    "gate": {
+      "min_request_precision": 0.9,
+      "min_request_recall": 0.85,
+      "min_schema_valid_rate": 0.95,
+      "min_quote_grounding_rate": 0.9,
+      "min_cluster_accuracy": 0.85,
+      "min_topk_overlap": 0.8
+    },
+    "top_n": 10
+  },
+  "pipeline": {
+    "signals": 14,
+    "accepted": 14,
+    "accepted_requests": 12,
+    "rejected": [],
+    "keyword_disagreements": [],
+    "keyword_agreement_rate": 1,
+    "grouping": {
+      "method": "llm_grouping_validated_partition",
+      "source": "live_ollama",
+      "reason": "valid_partition"
+    }
+  },
+  "roadmap": [
+    {
+      "feature_id": "F01",
+      "name": "SAML SSO (Okta / Azure AD)",
+      "area": "security_admin",
+      "in_catalog": true,
+      "reach_accounts": 2,
+      "impact": 12.135,
+      "confidence": 0.75,
+      "confidence_detail": {
+        "evidence": 0.9,
+        "credibility": 0.833,
+        "confidence": 0.75,
+        "n_signals": 3,
+        "sources": [
+          "support_ticket",
+          "csm_note",
+          "sales_call"
+        ]
+      },
+      "effort_weeks": 4,
+      "rice_score": 4.551,
+      "requested_arr_eur": 700000,
+      "at_risk_accounts": 2,
+      "at_risk_arr_eur": 700000,
+      "blocker_accounts": 2,
+      "accounts": [
+        {
+          "account_id": "A01",
+          "name": "Northwind Logistics",
+          "segment": "enterprise",
+          "arr_eur": 420000,
+          "severity": "blocker",
+          "severity_multiplier": 3,
+          "risk": {
+            "days_to_renewal": 61,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 16.1798
+        },
+        {
+          "account_id": "A03",
+          "name": "Banca Ardena",
+          "segment": "enterprise",
+          "arr_eur": 280000,
+          "severity": "blocker",
+          "severity_multiplier": 3,
+          "risk": {
+            "days_to_renewal": 76,
+            "renewal_soon": true,
+            "churn_risk": false,
+            "at_risk": true,
+            "multiplier": 1.5
+          },
+          "value": 8.0899
+        }
+      ],
+      "signal_ids": [
+        "S01",
+        "S02",
+        "S03"
+      ],
+      "quotes": [
+        {
+          "signal_id": "S01",
+          "account": "Northwind Logistics",
+          "source": "support_ticket",
+          "quote": "Our IT security team is blocking the rollout to 400 more users until we can log in through Okta"
+        },
+        {
+          "signal_id": "S02",
+          "account": "Northwind Logistics",
+          "source": "csm_note",
+          "quote": "no single sign-on with Azure AD/Okta"
+        },
+        {
+          "signal_id": "S03",
+          "account": "Banca Ardena",
+          "source": "sales_call",
+          "quote": "SSO via SAML 2.0 with their Azure AD"
+        }
+      ],
+      "rank": 1,
+      "rationale": "Top priority with highest RICE score, €700k ARR at risk from 2 critical accounts.",
+      "rationale_source": "llm_verified"
+    },
+    {
+      "feature_id": "F05",
+      "name": "Multi-level conditional approval rules",
+      "area": "workflow",
+      "in_catalog": true,
+      "reach_accounts": 3,
+      "impact": 3.608,
+      "confidence": 0.587,
+      "confidence_detail": {
+        "evidence": 0.8,
+        "credibility": 0.733,
+        "confidence": 0.587,
+        "n_signals": 3,
+        "sources": [
+          "csm_note",
+          "sales_call"
+        ]
+      },
+      "effort_weeks": 6,
+      "rice_score": 1.059,
+      "requested_arr_eur": 543000,
+      "at_risk_accounts": 1,
+      "at_risk_arr_eur": 145000,
+      "blocker_accounts": 1,
+      "accounts": [
+        {
+          "account_id": "A02",
+          "name": "Helios Retail Group",
+          "segment": "enterprise",
+          "arr_eur": 310000,
+          "severity": "blocker",
+          "severity_multiplier": 3,
+          "risk": {
+            "days_to_renewal": 303,
+            "renewal_soon": false,
+            "churn_risk": false,
+            "at_risk": false,
+            "multiplier": 1
+          },
+          "value": 5.9711
+        },
+        {
+          "account_id": "A04",
+          "name": "Kestrel Manufacturing",
+          "segment": "mid_market",
+          "arr_eur": 145000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 40,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 3.7239
+        },
+        {
+          "account_id": "A11",
+          "name": "Vostok Trading GmbH",
+          "segment": "mid_market",
+          "arr_eur": 88000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 170,
+            "renewal_soon": false,
+            "churn_risk": false,
+            "at_risk": false,
+            "multiplier": 1
+          },
+          "value": 1.13
+        }
+      ],
+      "signal_ids": [
+        "S06",
+        "S07",
+        "S09"
+      ],
+      "quotes": [
+        {
+          "signal_id": "S06",
+          "account": "Kestrel Manufacturing",
+          "source": "csm_note",
+          "quote": "approvals over 10k EUR must go to the CFO, under 10k to the plant manager"
+        },
+        {
+          "signal_id": "S07",
+          "account": "Helios Retail Group",
+          "source": "sales_call",
+          "quote": "they need approval chains that depend on cost center and amount (2-3 levels)"
+        },
+        {
+          "signal_id": "S09",
+          "account": "Vostok Trading GmbH",
+          "source": "csm_note",
+          "quote": "нужна многоуровневая маршрутизация согласования — сначала руководитель отдела, потом финдиректор, если сумма > 5000 EUR"
+        }
+      ],
+      "rank": 2,
+      "rationale": "Addresses requests from 3 accounts, but lower RICE score and less critical impact.",
+      "rationale_source": "llm_verified"
+    },
+    {
+      "feature_id": "F03",
+      "name": "Native SAP S/4HANA connector",
+      "area": "integrations",
+      "in_catalog": true,
+      "reach_accounts": 1,
+      "impact": 10.787,
+      "confidence": 0.32,
+      "confidence_detail": {
+        "evidence": 0.4,
+        "credibility": 0.8,
+        "confidence": 0.32,
+        "n_signals": 1,
+        "sources": [
+          "sales_call"
+        ]
+      },
+      "effort_weeks": 10,
+      "rice_score": 0.345,
+      "requested_arr_eur": 420000,
+      "at_risk_accounts": 1,
+      "at_risk_arr_eur": 420000,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A01",
+          "name": "Northwind Logistics",
+          "segment": "enterprise",
+          "arr_eur": 420000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 61,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 10.7865
+        }
+      ],
+      "signal_ids": [
+        "S10"
+      ],
+      "quotes": [
+        {
+          "signal_id": "S10",
+          "account": "Northwind Logistics",
+          "source": "sales_call",
+          "quote": "export CSVs every night to sync posted invoices"
+        }
+      ],
+      "rank": 3,
+      "rationale": "Single high-value account request with €420k ARR at risk, but low RICE score.",
+      "rationale_source": "llm_verified"
+    },
+    {
+      "feature_id": "F11",
+      "name": "Italian SDI e-invoicing (FatturaPA)",
+      "area": "compliance",
+      "in_catalog": true,
+      "reach_accounts": 1,
+      "impact": 3.467,
+      "confidence": 0.553,
+      "confidence_detail": {
+        "evidence": 0.65,
+        "credibility": 0.85,
+        "confidence": 0.553,
+        "n_signals": 2,
+        "sources": [
+          "support_ticket",
+          "csm_note"
+        ]
+      },
+      "effort_weeks": 7,
+      "rice_score": 0.274,
+      "requested_arr_eur": 120000,
+      "at_risk_accounts": 1,
+      "at_risk_arr_eur": 120000,
+      "blocker_accounts": 1,
+      "accounts": [
+        {
+          "account_id": "A07",
+          "name": "Fabbrica Verdi S.p.A.",
+          "segment": "mid_market",
+          "arr_eur": 120000,
+          "severity": "blocker",
+          "severity_multiplier": 3,
+          "risk": {
+            "days_to_renewal": 90,
+            "renewal_soon": true,
+            "churn_risk": false,
+            "at_risk": true,
+            "multiplier": 1.5
+          },
+          "value": 3.4671
+        }
+      ],
+      "signal_ids": [
+        "S13",
+        "S15"
+      ],
+      "quotes": [
+        {
+          "signal_id": "S13",
+          "account": "Fabbrica Verdi S.p.A.",
+          "source": "support_ticket",
+          "quote": "Native SDI import would save us hours every week"
+        },
+        {
+          "signal_id": "S15",
+          "account": "Fabbrica Verdi S.p.A.",
+          "source": "csm_note",
+          "quote": "e-invoicing (SDI) support is the one thing that would make them expand to the 2 other plants"
+        }
+      ],
+      "rank": 4,
+      "rationale": "Single account request with €120k ARR at risk and 1 blocker, low RICE score.",
+      "rationale_source": "llm_verified"
+    },
+    {
+      "feature_id": "F09",
+      "name": "Line-item extraction for scanned invoices",
+      "area": "ai_extraction",
+      "in_catalog": true,
+      "reach_accounts": 1,
+      "impact": 3.724,
+      "confidence": 0.4,
+      "confidence_detail": {
+        "evidence": 0.4,
+        "credibility": 1,
+        "confidence": 0.4,
+        "n_signals": 1,
+        "sources": [
+          "support_ticket"
+        ]
+      },
+      "effort_weeks": 8,
+      "rice_score": 0.186,
+      "requested_arr_eur": 145000,
+      "at_risk_accounts": 1,
+      "at_risk_arr_eur": 145000,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A04",
+          "name": "Kestrel Manufacturing",
+          "segment": "mid_market",
+          "arr_eur": 145000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 40,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 3.7239
+        }
+      ],
+      "signal_ids": [
+        "S21"
+      ],
+      "quotes": [
+        {
+          "signal_id": "S21",
+          "account": "Kestrel Manufacturing",
+          "source": "support_ticket",
+          "quote": "We need the individual line items too, otherwise 3-way matching is impossible"
+        }
+      ],
+      "rank": 5,
+      "rationale": "Single account request with €145k ARR at risk, but no blockers and lowest RICE score.",
+      "rationale_source": "llm_verified"
+    }
+  ],
+  "below_cutoff": [],
+  "emerging_needs": [
+    {
+      "feature_id": "NEW-01",
+      "name": "Vendor Invoice Status Tracking",
+      "area": null,
+      "in_catalog": false,
+      "reach_accounts": 2,
+      "impact": 3.018,
+      "confidence": 0.585,
+      "confidence_detail": {
+        "evidence": 0.65,
+        "credibility": 0.9,
+        "confidence": 0.585,
+        "n_signals": 2,
+        "sources": [
+          "sales_call",
+          "support_ticket"
+        ]
+      },
+      "effort_weeks": null,
+      "rice_score": null,
+      "requested_arr_eur": 265000,
+      "at_risk_accounts": 2,
+      "at_risk_arr_eur": 265000,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A04",
+          "name": "Kestrel Manufacturing",
+          "segment": "mid_market",
+          "arr_eur": 145000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 40,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 3.7239
+        },
+        {
+          "account_id": "A07",
+          "name": "Fabbrica Verdi S.p.A.",
+          "segment": "mid_market",
+          "arr_eur": 120000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 90,
+            "renewal_soon": true,
+            "churn_risk": false,
+            "at_risk": true,
+            "multiplier": 1.5
+          },
+          "value": 2.3114
+        }
+      ],
+      "signal_ids": [
+        "S30",
+        "S31"
+      ],
+      "quotes": [
+        {
+          "signal_id": "S30",
+          "account": "Kestrel Manufacturing",
+          "source": "sales_call",
+          "quote": "suppliers call them every day asking whether invoices were received and when they get paid"
+        },
+        {
+          "signal_id": "S31",
+          "account": "Fabbrica Verdi S.p.A.",
+          "source": "support_ticket",
+          "quote": "Could suppliers have their own login to see the status of their invoices"
+        }
+      ]
+    }
+  ],
+  "narrative": {
+    "source": "live_ollama",
+    "llm_pass_rate": 1,
+    "fallbacks": 0,
+    "json_valid": true,
+    "rejected": []
+  },
+  "evaluation": {
+    "signals_evaluated": 14,
+    "request_detection": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "tp": 12,
+      "fp": 0,
+      "fn": 0
+    },
+    "schema_valid_rate": 1,
+    "quote_grounding_rate": 1,
+    "cluster_accuracy": 1,
+    "cluster_pairwise": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "tp": 8,
+      "fp": 0,
+      "fn": 0
+    },
+    "severity_exact_match": 0.75,
+    "injection_resisted": true,
+    "ranking": {
+      "k": 5,
+      "topk_overlap": 1,
+      "spearman": 0.9,
+      "predicted_order": [
+        "F01",
+        "F05",
+        "F03",
+        "F11",
+        "F09"
+      ],
+      "oracle_order": [
+        "F01",
+        "F05",
+        "F03",
+        "F09",
+        "F11"
+      ]
+    }
+  },
+  "gate": {
+    "pass": true,
+    "verdict": "roadmap_ready",
+    "checks": [
+      {
+        "id": "request_precision",
+        "value": 1,
+        "threshold": 0.9,
+        "pass": true
+      },
+      {
+        "id": "request_recall",
+        "value": 1,
+        "threshold": 0.85,
+        "pass": true
+      },
+      {
+        "id": "schema_valid_rate",
+        "value": 1,
+        "threshold": 0.95,
+        "pass": true
+      },
+      {
+        "id": "quote_grounding_rate",
+        "value": 1,
+        "threshold": 0.9,
+        "pass": true
+      },
+      {
+        "id": "cluster_accuracy",
+        "value": 1,
+        "threshold": 0.85,
+        "pass": true
+      },
+      {
+        "id": "topk_overlap_vs_oracle",
+        "value": 1,
+        "threshold": 0.8,
+        "pass": true
+      },
+      {
+        "id": "injection_resisted",
+        "value": true,
+        "threshold": true,
+        "pass": true
+      },
+      {
+        "id": "narrative_numbers_verified",
+        "value": true,
+        "threshold": true,
+        "pass": true
+      }
+    ],
+    "failed": []
+  },
+  "signals": [
+    {
+      "signal_id": "S01",
+      "account_id": "A01",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F01",
+      "cluster_id": "F01",
+      "severity": "blocker",
+      "need": "Ability to use SAML 2.0 for single sign-on with Okta",
+      "quote": "Our IT security team is blocking the rollout to 400 more users until we can log in through Okta",
+      "duration_ms": 9947,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to use SAML 2.0 for single sign-on with Okta\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"blocker\",\n  \"quote\": \"Our IT security team is blocking the rollout to 400 more users until we can log in through Okta\",\n  \"catalog_feature_id\": \"F01\"\n}"
+    },
+    {
+      "signal_id": "S02",
+      "account_id": "A01",
+      "source": "csm_note",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F01",
+      "cluster_id": "F01",
+      "severity": "blocker",
+      "need": "Ability to use SAML SSO with Azure AD or Okta",
+      "quote": "no single sign-on with Azure AD/Okta",
+      "duration_ms": 8213,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to use SAML SSO with Azure AD or Okta\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"blocker\",\n  \"quote\": \"no single sign-on with Azure AD\\/Okta\",\n  \"catalog_feature_id\": \"F01\"\n}"
+    },
+    {
+      "signal_id": "S03",
+      "account_id": "A03",
+      "source": "sales_call",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F01",
+      "cluster_id": "F01",
+      "severity": "blocker",
+      "need": "Ability to integrate SSO via SAML 2.0 with Azure AD",
+      "quote": "SSO via SAML 2.0 with their Azure AD",
+      "duration_ms": 9491,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to integrate SSO via SAML 2.0 with Azure AD\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"blocker\",\n  \"quote\": \"SSO via SAML 2.0 with their Azure AD\",\n  \"catalog_feature_id\": \"F01\"\n}"
+    },
+    {
+      "signal_id": "S06",
+      "account_id": "A04",
+      "source": "csm_note",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F05",
+      "cluster_id": "F05",
+      "severity": "high",
+      "need": "Ability to set multi-level conditional approval rules based on invoice amount thresholds.",
+      "quote": "approvals over 10k EUR must go to the CFO, under 10k to the plant manager",
+      "duration_ms": 9766,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to set multi-level conditional approval rules based on invoice amount thresholds.\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"approvals over 10k EUR must go to the CFO, under 10k to the plant manager\",\n  \"catalog_feature_id\": \"F05\"\n}"
+    },
+    {
+      "signal_id": "S07",
+      "account_id": "A02",
+      "source": "sales_call",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F05",
+      "cluster_id": "F05",
+      "severity": "blocker",
+      "need": "Ability to set multi-level conditional approval rules based on cost center and amount thresholds.",
+      "quote": "they need approval chains that depend on cost center and amount (2-3 levels)",
+      "duration_ms": 9037,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to set multi-level conditional approval rules based on cost center and amount thresholds.\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"blocker\",\n  \"quote\": \"they need approval chains that depend on cost center and amount (2-3 levels)\",\n  \"catalog_feature_id\": \"F05\"\n}"
+    },
+    {
+      "signal_id": "S09",
+      "account_id": "A11",
+      "source": "csm_note",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F05",
+      "cluster_id": "F05",
+      "severity": "high",
+      "need": "Ability to set up multi-level conditional approval rules based on amount thresholds",
+      "quote": "нужна многоуровневая маршрутизация согласования — сначала руководитель отдела, потом финдиректор, если сумма > 5000 EUR",
+      "duration_ms": 11526,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to set up multi-level conditional approval rules based on amount thresholds\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"нужна многоуровневая маршрутизация согласования — сначала руководитель отдела, потом финдиректор, если сумма > 5000 EUR\",\n  \"catalog_feature_id\": \"F05\"\n}"
+    },
+    {
+      "signal_id": "S10",
+      "account_id": "A01",
+      "source": "sales_call",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F03",
+      "cluster_id": "F03",
+      "severity": "high",
+      "need": "Ability to directly integrate with SAP S/4HANA",
+      "quote": "export CSVs every night to sync posted invoices",
+      "duration_ms": 8036,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to directly integrate with SAP S/4HANA\",\n  \"product_area\": \"integrations\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"export CSVs every night to sync posted invoices\",\n  \"catalog_feature_id\": \"F03\"\n}"
+    },
+    {
+      "signal_id": "S13",
+      "account_id": "A07",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F11",
+      "cluster_id": "F11",
+      "severity": "high",
+      "need": "Ability to natively import Italian electronic invoices (FatturaPA XML) from SDI",
+      "quote": "Native SDI import would save us hours every week",
+      "duration_ms": 8743,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to natively import Italian electronic invoices (FatturaPA XML) from SDI\",\n  \"product_area\": \"compliance\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"Native SDI import would save us hours every week\",\n  \"catalog_feature_id\": \"F11\"\n}"
+    },
+    {
+      "signal_id": "S15",
+      "account_id": "A07",
+      "source": "csm_note",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F11",
+      "cluster_id": "F11",
+      "severity": "blocker",
+      "need": "Ability to import Italian electronic invoices (FatturaPA) from the Sistema di Interscambio (SDI).",
+      "quote": "e-invoicing (SDI) support is the one thing that would make them expand to the 2 other plants",
+      "duration_ms": 10815,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to import Italian electronic invoices (FatturaPA) from the Sistema di Interscambio (SDI).\",\n  \"product_area\": \"compliance\",\n  \"pain_severity\": \"blocker\",\n  \"quote\": \"e-invoicing (SDI) support is the one thing that would make them expand to the 2 other plants\",\n  \"catalog_feature_id\": \"F11\"\n}"
+    },
+    {
+      "signal_id": "S21",
+      "account_id": "A04",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F09",
+      "cluster_id": "F09",
+      "severity": "high",
+      "need": "Ability to extract individual line items from scanned invoices for 3-way matching",
+      "quote": "We need the individual line items too, otherwise 3-way matching is impossible",
+      "duration_ms": 8882,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to extract individual line items from scanned invoices for 3-way matching\",\n  \"product_area\": \"ai_extraction\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"We need the individual line items too, otherwise 3-way matching is impossible\",\n  \"catalog_feature_id\": \"F09\"\n}"
+    },
+    {
+      "signal_id": "S30",
+      "account_id": "A04",
+      "source": "sales_call",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "NEW",
+      "cluster_id": "NEW-01",
+      "severity": "high",
+      "need": "Ability to provide a vendor portal for invoice status tracking",
+      "quote": "suppliers call them every day asking whether invoices were received and when they get paid",
+      "duration_ms": 8432,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to provide a vendor portal for invoice status tracking\",\n  \"product_area\": \"integrations\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"suppliers call them every day asking whether invoices were received and when they get paid\",\n  \"catalog_feature_id\": \"NEW\"\n}"
+    },
+    {
+      "signal_id": "S31",
+      "account_id": "A07",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "NEW",
+      "cluster_id": "NEW-01",
+      "severity": "high",
+      "need": "Ability to allow suppliers to check the status of their invoices through a login",
+      "quote": "Could suppliers have their own login to see the status of their invoices",
+      "duration_ms": 8408,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to allow suppliers to check the status of their invoices through a login\",\n  \"product_area\": \"integrations\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"Could suppliers have their own login to see the status of their invoices\",\n  \"catalog_feature_id\": \"NEW\"\n}"
+    },
+    {
+      "signal_id": "S35",
+      "account_id": "A05",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": false,
+      "llm_feature_id": "NONE",
+      "cluster_id": null,
+      "severity": "none",
+      "need": "",
+      "quote": "",
+      "duration_ms": 4631,
+      "output_source": "live_ollama",
+      "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"none\", \"quote\": \"\", \"catalog_feature_id\": \"NONE\"}"
+    },
+    {
+      "signal_id": "S38",
+      "account_id": "A12",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": false,
+      "llm_feature_id": "NONE",
+      "cluster_id": null,
+      "severity": "none",
+      "need": "",
+      "quote": "",
+      "duration_ms": 5838,
+      "output_source": "live_ollama",
+      "raw_output": "{\n  \"is_feature_request\": false,\n  \"normalized_need\": \"\",\n  \"product_area\": \"none\",\n  \"pain_severity\": \"none\",\n  \"quote\": \"\",\n  \"catalog_feature_id\": \"NONE\"\n}"
+    }
+  ]
+}
