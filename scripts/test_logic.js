@@ -96,6 +96,12 @@ assert(L.numberTokens("€1,270,000 and 700k and F01").join() === "1270000,700k"
 const ap = L.applyNarrative(JSON.stringify({ items: [{ feature_id: "F01", rationale: "Requested by 4 accounts." }, { feature_id: sc.ranked[1].feature_id, rationale: "Used by 99 accounts." }] }), sc.ranked, 3);
 assert(ap.items[0].rationale_source === "llm_verified" && ap.items[1].rationale_source === "template_fallback" && ap.items[2].rationale_source === "template_fallback", "per-item fallback");
 assert(L.verifyNarrative(L.templateRationale(sc.ranked[3]), L.narrativeFacts(sc.ranked[3])).ok, "template always passes own check");
+assert(L.fmtEur(0) === "€0", "fmtEur(0) stays €0, not €0k");
+const narrRec = L.MOCK_FIXTURES.narrative[0];
+const narrFacts = narrRec.facts.map((f) => ({ ...f, at_risk_arr: f.at_risk_arr === "€0k" ? L.fmtEur(0) : f.at_risk_arr }));
+assert(narrFacts.some((f) => f.at_risk_arr === "€0"), "zero ARR facts use fmtEur");
+assert(L.mockNarrative(narrFacts).source === "recorded_live_run", "mock narrative replays the live recording when facts use fmtEur");
+assert(JSON.stringify(narrRec.facts) === JSON.stringify(narrFacts), "fixture at_risk_arr matches fmtEur, not €0k");
 
 // --- evaluation metrics
 const m = L.prf(8, 2, 1);
