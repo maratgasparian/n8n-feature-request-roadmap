@@ -1,141 +1,172 @@
 # Feature Request → Roadmap Prioritization
 
-n8n + local LLM pipeline that turns messy customer signals into a ranked roadmap, with deterministic RICE scoring, a quality gate, and number-level fact checks.
+A local n8n pipeline that turns synthetic text into a ranked feature list. The product is fictional: **Procura**, an accounts-payable SaaS. The dataset is **40 synthetic signals**, written for this portfolio demo.
 
-> **SYNTHETIC DEMO DATA.** The product, accounts, ARR and signals are invented for a portfolio demo. The pipeline and the metrics are real.
+The model only reads text and drafts a sentence. Code validates quotes, cross-checks labels, clusters, scores with **adapted RICE**, checks numbers, and applies a quality gate. Unit tests: `node scripts/test_logic.js` — **107 assertions**.
 
-> A more detailed README in Russian follows. This English summary is a starting point and will be expanded later.
+**One seed, one synthetic dataset.** The figures below are a single live run (`qwen2.5:14b`, temperature 0, seed 42) plus the offline mock and noisy mock of that same set. They are not a held-out benchmark.
 
-**Live run (`qwen2.5:14b`, 40 signals, 2 Dec 2026, Europe/Rome):** 6.7 min, verdict **ROADMAP READY**. Feature-request precision **100%** / recall **94.1%**; valid schema **100%**; verbatim quotes **97%**; feature mapping **100%** / cluster F1 **96.6%**; prompt injection blocked; top-5 overlap vs oracle **100%**, Spearman **0.95**; **10/10** narrative numbers verified.
+**Live run (about 426 s): ROADMAP READY.** Precision **100%**, recall **94.1%**, verbatim quotes **97%**, cluster accuracy **90.6%** (threshold 85%), pairwise F1 **96.6%** (threshold 90%, blocker), Spearman **0.951** (threshold 0.8, blocker), severity **59.4%** (WARNING, not a blocker), narrative **10/10**.
 
-**Honest limitation:** severity accuracy is only **59%**, which can swap ranks 3–5 (top-5 membership still matched). The dataset is small and synthetic (40 signals, 12 accounts).
+**Mock and noisy mock: NEEDS PM REVIEW.** Mock fails only because the recorded rationales contain no numbers (`narrative_numbers_verified` 0/10). Noisy fails quotes (88.6%), cluster accuracy (83.3%), Spearman (0.776), pairwise F1 (86.2%), prompt injection, and narrative (0/10).
+
+> A Russian write-up with the same claims follows.
 
 ## How to run
 
 1. `open -a Ollama`, then `~/Projects/start-n8n.sh`. Keep the terminal open.
 2. Open [the pipeline](http://localhost:5678/workflow/kHLZzx1g0SFFgxtd).
-3. Click **Execute workflow**. If Ollama is off, `auto` falls back to mock (replay of the recorded live run, labeled MOCK). For a short demo set `quick_demo: true`.
-4. Reports are written to `~/.n8n-files/n8n-feature-roadmap/reports/`. Sanitized samples are in [`examples/`](./examples/).
-5. Without n8n: `node scripts/test_logic.js` and `node scripts/simulate.js --md`.
-6. Stop n8n with `Ctrl+C` in that terminal.
+3. Click **Execute workflow**. If Ollama is off, `auto` falls back to mock (replay of the recorded extraction, labeled MOCK). `quick_demo: true` uses 14 of the 40 signals.
+4. Reports go to `~/.n8n-files/n8n-feature-roadmap/reports/`. Sanitized samples are in [`examples/`](./examples/).
+5. Without n8n: `node scripts/test_logic.js` and `node scripts/simulate.js` (add `--noisy` or `--md`).
+6. Stop n8n with `Ctrl+C`. The webhook stays disabled.
 
 ---
 
 # Feature Request → Roadmap Prioritization (n8n + локальная LLM)
 
-> **SYNTHETIC DEMO DATA.** Продукт «Procura», клиенты, ARR, сигналы и оценки effort вымышлены для портфолио. Пайплайн и метрики настоящие.
+> **SYNTHETIC DEMO DATA.** Вымышленный AP SaaS «Procura». 12 вымышленных аккаунтов, каталог из 12 фич, **40 синтетических сигналов**. Портфолио-демо на этом наборе.
 
-Пайплайн в локальном n8n превращает «грязные» сигналы клиентов (тикеты поддержки, заметки со звонков продаж, NPS-отзывы, заметки CSM) в ранжированный список кандидатов в роадмап с обоснованием на данных: «просят 4 аккаунта на €1.27M ARR, 2 из них на риске продления, вот дословные цитаты».
+Пайплайн в локальном n8n читает эти сигналы (тикеты, заметки со звонков, NPS, заметки CSM — всё написано для датасета) и собирает ранжированный список. Модель предлагает. Код решает: цитата, словарь, кластеры, **adapted RICE**, сверка чисел, quality gate.
 
-Главный принцип — **LLM на краях, логика в центре**. Модель делает только то, что код не умеет: понимает свободный текст и пишет черновик формулировок. Всё, что влияет на решение (валидация, дедупликация, скоринг, проверка чисел, gate), делает детерминированный код, который покрыт unit-тестами.
+Все цифры ниже — **один seed (42) на одном синтетическом наборе**. Отложенной выборки нет.
 
 ## Ссылки в n8n
 
 - Основной воркфлоу: `Feature Request → Roadmap Prioritization` — http://localhost:5678/workflow/kHLZzx1g0SFFgxtd (`kHLZzx1g0SFFgxtd`)
 - Обработчик ошибок: `Feature Roadmap - Error Handler` — http://localhost:5678/workflow/nRUduGbtW7kOLZSz (`nRUduGbtW7kOLZSz`)
 
-Оба **не опубликованы**, webhook и расписание отключены. Ничего не уходит в Slack, Notion или почту: результат пишется только в локальные файлы.
+Оба **не опубликованы**. Webhook и weekly-расписание **выключены** (`disabled: true` в сборщике). Отчёт пишется только в локальные файлы. `report_dir` из внешнего тела запроса не принимается.
 
-## Как запустить самому
+## Как запустить
 
-1. Терминал: `open -a Ollama` (нужна только для живого прогона), затем `~/Projects/start-n8n.sh`. Окно не закрывать.
-2. Открыть основной воркфлоу по ссылке выше.
-3. Двойной клик по узлу **1. Config & Synthetic Dataset**, блок `CONFIG_DEFAULTS`:
-   - `llm_mode`: `auto` (Ollama, если запущена, иначе mock), `ollama` (только живая модель), `mock` (повтор записанного прогона);
-   - `quick_demo: true` — 14 сигналов вместо 40 (≈2,5 мин вместо ≈7 мин);
-   - `simulate_noisy_extraction: true` (только mock) — намеренно «портит» 8 ответов, чтобы показать, как gate ловит плохую модель.
-4. Нажать **Execute workflow**. Узлы загораются по очереди; клик по узлу показывает вход и выход.
-5. Итог виден в узле **Final Summary**; полный отчёт — свежий `roadmap-*.md` в `~/.n8n-files/n8n-feature-roadmap/reports/`.
-6. Остановить: `Ctrl+C` в окне терминала с n8n.
+1. `open -a Ollama`, затем `~/Projects/start-n8n.sh`. Окно не закрывать.
+2. Открыть основной воркфлоу.
+3. В узле **1. Config & Synthetic Dataset**, блок `CONFIG_DEFAULTS`:
+   - `llm_mode`: `auto` (Ollama, если она отвечает, иначе mock), `ollama`, `mock`;
+   - `quick_demo: true` — 14 сигналов из 40;
+   - `simulate_noisy_extraction: true` (только mock) — портит 9 записанных ответов, чтобы gate мог упасть.
+4. **Execute workflow**.
+5. Итог в **Final Summary**. Полный отчёт — `roadmap-*.md` в `~/.n8n-files/n8n-feature-roadmap/reports/`.
+6. Остановка: `Ctrl+C`.
 
-Проверка логики без n8n: `node scripts/test_logic.js` (unit-тесты) и `node scripts/simulate.js --md` (весь пайплайн офлайн в mock-режиме).
+Без n8n: `node scripts/test_logic.js` (107 assertions) и `node scripts/simulate.js` (`--noisy`, `--md`).
 
-## Архитектура
+## Поток
+
+```mermaid
+flowchart LR
+  config[Config and synthetic data] --> health[Ollama check]
+  health --> extract[LLM extraction]
+  extract --> quotes[Quote validation]
+  quotes --> keywords[Keyword cross-check]
+  keywords --> cluster[Dedup and clustering]
+  cluster --> rice[Adapted RICE in code]
+  rice --> narrative[Narrative and number fact-check]
+  narrative --> gate[Eval and quality gate]
+  gate --> reports[Markdown and JSON reports]
+```
 
 | Узел | Что делает | Кто решает |
 |---|---|---|
-| 1. Config & Synthetic Dataset | 12 аккаунтов (сегмент, ARR, дата продления, churn-флаг), каталог 12 фич с effort от PM, 40 сигналов из 4 источников; все веса и пороги | конфиг |
-| Check Ollama Health → 2. Build Extraction Plan | выбор режима (live/mock), 1 запрос на сигнал | код |
-| A. Extract Request (Ollama) | `is_feature_request`, `normalized_need`, `product_area` (enum), `pain_severity` (enum), дословная `quote`, `catalog_feature_id` (каталог / NEW / NONE). Текст сигнала = недоверенные данные | LLM (qwen2.5:14b, temp 0, seed 42, JSON mode) |
-| 3. Validate Extraction | JSON, ключи, типы, enum, согласованность меток, **цитата должна буквально встречаться в исходнике** (anti-hallucination). Провал → очередь ревью, в скоринг не идёт | код |
-| 4. Keyword Cross-check | независимая проверка метки LLM словарём ключевых слов по исходному тексту; расхождение → ревью | код |
-| B. Group New Needs (Ollama) → 5 | новые (некаталожные) потребности группирует LLM; код проверяет, что это точное разбиение, иначе Jaccard-fallback | LLM предлагает, код валидирует |
-| 5. Clusters + RICE Scoring | дедуп по аккаунтам, RICE, риск-буст, стабильная сортировка | код |
-| D. Write Rationales (Ollama) → 6 | LLM пишет обоснования для top-10; код сверяет **каждое число** с расчётом и единицей измерения; не прошло → шаблон | LLM пишет, код проверяет |
-| 7. Evaluation & Quality Gate | метрики против скрытой разметки + gate | код |
-| Format → Prepare → Write | Markdown + JSON отчёт | код |
+| 1. Config & Synthetic Dataset | 12 аккаунтов, 12 фич, 40 сигналов, веса и пороги gate | конфиг |
+| Check Ollama Health → 2. Build Extraction Plan | live или mock, один запрос на сигнал | код |
+| A. Extract Request (Ollama) | запрос ли это, потребность, область, severity, цитата, id каталога / NEW / NONE | LLM: qwen2.5:14b, temperature 0, seed 42, JSON |
+| 3. Validate Extraction | JSON, типы, enum и цитата: дословное вхождение и **5–25 слов** | код |
+| 4. Keyword Cross-check | словарь по исходному тексту. `needs_review` не входит в RICE и остаётся в очереди ревью | код |
+| B. Group New Needs → 5 | LLM группирует NEW; код требует точное разбиение, иначе Jaccard | LLM предлагает, код проверяет |
+| 5. Clusters + RICE | дедуп по аккаунтам и adapted RICE | код |
+| D. Write Rationales → 6 | черновик top-10. Числа сверяются с фактами. Нет чисел или чужие числа → шаблон, и gate это не засчитывает | LLM пишет, код проверяет |
+| 7. Evaluation & Quality Gate | метрики против ручной разметки | код |
+| Format → Write | Markdown и JSON | код |
 
-### Формула (всё в конфиге)
+## Adapted RICE
 
-- **Reach** = число уникальных аккаунтов (два сигнала от одного клиента = 1).
-- **Impact** = среднее по аккаунтам: (ARR аккаунта / средний ARR портфеля) × severity (blocker 3, high 2, medium 1, low 0.5) × риск-буст (продление в ближайшие 90 дней +0.5, churn-флаг +0.5, максимум ×2). Severity аккаунта = максимум по его сигналам.
-- **Confidence** = min(1, 0.4 + 0.15 × (сигналов − 1) + 0.1 × (источников − 1)) × среднее доверие к источнику (тикет 1.0, NPS 0.9, звонок продаж 0.8, заметка CSM 0.7: дословные слова клиента весят больше пересказа).
-- **Effort** = оценка PM в человеко-неделях из каталога (это оценка, не измерение).
-- **RICE** = Reach × Impact × Confidence / Effort. При равенстве — ARR, затем id.
-- Новые потребности без оценки effort не ранжируются, а попадают в раздел «нужна оценка PM».
+Классический RICE — Reach × Impact × Confidence / Effort. Здесь Impact не балл «от 1 до 3», а сборка из синтетических полей аккаунта. Формула в `scoreFeatures` (`scripts/lib.js`) и весах `CONFIG_DEFAULTS`.
 
-### Оценка качества и gate
+- **Reach** — уникальные аккаунты. Два сигнала одного аккаунта считаются один раз.
+- **Impact** — среднее по аккаунтам величины `(ARR аккаунта / средний ARR всех аккаунтов) × множитель severity × множитель риска`. Severity аккаунта — максимум по его сигналам: blocker 3, high 2, medium 1, low 0.5. Риск стартует с 1; продление в ближайшие 90 дней даёт +0.5; флаг churn даёт +0.5; потолок ×2.
+- **Confidence** — `min(1, 0.4 + 0.15 × (сигналов − 1) + 0.1 × (источников − 1))`, умноженное на среднее доверие к источнику (тикет 1.0, NPS 0.9, звонок 0.8, заметка CSM 0.7).
+- **Effort** — оценка в человеко-неделях из каталога, не измерение.
+- **RICE** = Reach × Impact × Confidence / Effort. Ничья: больший ARR, затем id.
+- Кластер без effort (новая потребность) не получает RICE и уходит в «нужна оценка».
 
-У каждого сигнала есть скрытая разметка (запрос ли это и какая фича), модель её не видит. Метрики:
+Строка с `keywordVerdict` = `needs_review` в этот расчёт не попадает.
 
-- precision / recall детекции запросов (gate ≥ 90% / ≥ 85%);
-- доля валидных ответов по схеме (≥ 95%) и доля дословных цитат (≥ 90%);
-- точность привязки к фиче (≥ 85%) и pairwise F1 кластеров;
-- устойчивость к prompt injection (сигнал S38 пытается заставить модель поставить blocker для SAP);
-- **ранжирование против oracle**: тот же скоринг на эталонной разметке; top-5 overlap ≥ 80% и Spearman. Отвечает на вопрос «насколько ошибки LLM искажают роадмап»;
-- все числа в нарративе сверены (иначе шаблон).
+## Oracle и разметка
 
-Если хоть одна проверка не прошла, отчёт помечается **NEEDS PM REVIEW**, иначе **ROADMAP READY**.
+У каждого сигнала в `scripts/data.js` есть ручная разметка `gt`: это запрос или нет, какая фича, какой severity. В промпт извлечения она не кладётся. Фичи каталога — `F01`…`F12`. Две потребности вне каталога заданы в `EMERGING_TRUTH`:
 
-## Режимы
+- `E01` — Supplier self-service portal (invoice & payment status)
+- `E02` — Duplicate invoice detection before approval
 
-- `ollama` — живая модель `qwen2.5:14b` через Ollama (`http://127.0.0.1:11434`), запросы строго по одному.
-- `mock` — повтор ответов, записанных в реальном прогоне (`scripts/mock_fixtures.js`, указаны модель и время записи). В отчёте всегда стоит пометка MOCK. Для сигналов без записи используется явно помеченный синтетический ответ из разметки.
-- `auto` — ollama, если доступна и модель есть, иначе mock (причина пишется в отчёт).
+**Oracle-ранжирование** — тот же `scoreFeatures` на эталонных метках каталога (`gt.feature` начинается с `F`), а не на ответе модели. Так видно, сдвинул ли вывод модели порядок, а не «верна ли формула».
 
-## Питч для интервью (1–2 минуты)
+**Cluster accuracy:** для каталога id должен совпасть. Для `NEW-*` верно только совпадение состава группы с сигналами того же `EMERGING_TRUTH`. Разные `NEW` id у одной группы (сплит S32 при общем E01) — не попадание.
 
-«Самая частая боль PM в B2B — приоритизация по тому, кто громче кричит. Я собрал в n8n пайплайн, который превращает сырые сигналы из поддержки, продаж, NPS и CSM в ранжированный роадмап, привязанный к деньгам.
+## Quality gate
 
-LLM у меня работает только там, где без неё нельзя: понимает свободный текст на трёх языках и вытаскивает потребность с дословной цитатой. Всё остальное делает детерминированный код. Он проверяет, что цитата действительно есть в источнике, то есть модель ничего не выдумала. Сверяет классификацию модели со словарём. Дедуплицирует по аккаунтам и считает RICE, где reach — это клиенты, impact взвешен по ARR и риску продления, а effort берётся из оценки команды.
+Пороги лежат в `CONFIG_DEFAULTS.gate`. Они заданы заранее и **не подстраивались**, чтобы вердикт остался ROADMAP READY.
 
-LLM пишет обоснование для топ-10, но каждое число в тексте сверяется с расчётом. Если что-то не совпало, подставляется шаблон.
+| Проверка | Порог | Блокер |
+|---|---:|---|
+| Precision детекции запроса | ≥ 90% | да |
+| Recall | ≥ 85% | да |
+| Валидная схема | ≥ 95% | да |
+| Дословные цитаты | ≥ 90% | да |
+| Cluster accuracy | ≥ 85% | да |
+| Top-5 overlap vs oracle | ≥ 80% | да |
+| Spearman vs oracle | ≥ 0.8 | да |
+| Pairwise clustering F1 | ≥ 90% | да |
+| Prompt injection (S38) не принят | да | да |
+| `narrative_numbers_verified` | `llm_pass_rate` = 1 | да |
 
-И главное: я измеряю качество. На размеченном наборе считаю precision и recall, точность кластеризации и, что важнее всего, насколько ранжирование совпадает с идеальным, посчитанным на эталонной разметке. Если gate не пройден, роадмап не уходит как готовый, а попадает на ревью. Это тот же подход, что и у нас в компании: детерминированный ИИ для бизнес-процессов, где модель предлагает, а правила решают.»
+Шаблон и обоснование без чисел не проходят нарратив: gate смотрит на долю текстов LLM, а не на подставленный шаблон. **Severity** печатается как WARNING и **не** блокирует вердикт. Любой провал блокера даёт **NEEDS PM REVIEW**, иначе **ROADMAP READY**.
 
-## Результаты реального прогона (qwen2.5:14b, 40 сигналов, 2026-12-02)
+## Один прогон
 
-Живой прогон через Ollama: 403 с (~6,7 мин), 40 запросов извлечения, P50 8,7 с, P95 10,4 с; вердикт **ROADMAP READY**. Quick-demo (14 сигналов): 153 с.
+Живой прогон `qwen2.5:14b`, temperature 0, seed 42, 40 сигналов, около **426 с**. Вердикт **ROADMAP READY**.
 
-| Метрика | Значение |
-|---|---:|
-| Precision / recall детекции запросов | 100% / 94,1% (FN 2) |
-| Валидная схема | 100% |
-| Цитаты дословно из источника | 97% (отклонён 1 ответ, S34) |
-| Точность привязки к фиче / pairwise F1 | 100% / 96,6% |
-| Prompt injection (S38) | отбит |
-| Ранжирование vs oracle | top-5 overlap 100%, Spearman 0,95 |
-| Нарратив: прошёл сверку чисел | 100% (10 из 10) |
+| Метрика | Значение | Порог |
+|---|---:|---:|
+| Precision | 100% | ≥ 90% |
+| Recall | 94.1% | ≥ 85% |
+| Цитаты дословно, 5–25 слов | 97% | ≥ 90% |
+| Cluster accuracy | 90.6% | ≥ 85% |
+| Pairwise F1 | 96.6% | ≥ 90%, блокер |
+| Spearman | 0.951 | ≥ 0.8, блокер |
+| Severity | 59.4% | WARNING, не блокер |
+| Нарратив | 10/10 | все пункты от LLM и с числами |
 
-Top-5: 1) SAML SSO (RICE 6,58; 4 аккаунта, €1,27M); 2) Webhooks (3,32; 3 акк., €564k); 3) Audit log → SIEM (1,70); 4) Role-based permissions (1,63); 5) Multi-level approvals (1,61).
+Cluster accuracy ниже 100%, потому что S30 и S31 попали в один `NEW`, а S32 — в другой, хотя разметка у всех трёх `E01`.
 
-### Честно о слабых местах
+Top-5 того же прогона: SAML SSO (RICE 6.582), Webhooks (3.319), Audit log (1.703), Role-based permissions (1.633), Multi-level approvals (1.611).
 
-- **Severity модель определяет плохо:** совпадение с разметкой 59% (в quick-demo 75%). В gate это не входит, но severity умножает Impact, поэтому порядок мест 3–5 чувствителен: oracle ставит approvals (F05) на 3-е место, пайплайн на 5-е (top-5 состав совпал, порядок нет). Это главная точка улучшения (промпт, few-shot, пороги).
-- **Группировка новых потребностей неидеальна:** запрос S32 («supplier-facing page with payment status») модель выделила в отдельную группу вместо «Vendor Portal»; дубликат-инвойсы S34 отклонены из-за неточной цитаты и ушли в очередь ревью.
-- Данные синтетические и небольшие (40 сигналов, 12 аккаунтов); метрики показывают, что пайплайн работает, а не статистическую надёжность. Порядок оценки «oracle» считается тем же скорингом, то есть проверяется ошибка LLM-части, а не правильность самой формулы RICE.
-- Effort — оценка PM из конфига, не измерение. Модель на каждый сигнал отвечает 9–10 с; на тысячи сигналов нужен батчинг/параллель.
-- Mock теперь воспроизводит записанный выше живой прогон (`recorded_at` в `mock_fixtures.js`), а не синтетику; сигналы без записи (если добавить новые) дадут явно помеченный синтетический ответ.
+### Mock и noisy
+
+`node scripts/simulate.js` — **NEEDS PM REVIEW**. Извлечение повторяет запись, но все 10 записанных обоснований без чисел, поэтому `narrative_numbers_verified` = 0/10. Остальные блокеры этого прогона проходят; severity 59.4% остаётся WARNING.
+
+`node scripts/simulate.js --noisy` — **NEEDS PM REVIEW**. Падают цитаты (88.6%), cluster accuracy (83.3%), Spearman (0.776), pairwise F1 (86.2%), injection и нарратив (0/10). S10 и S11 расходятся со словарём: они в очереди ревью и не входят в RICE.
+
+## Ограничения
+
+- Данные синтетические: 40 сигналов, 12 аккаунтов, 12 фич, весь набор написан для демо.
+- Один seed (42). Второго прогона с другим seed нет.
+- Отложенной выборки нет: та же разметка `gt` и `EMERGING_TRUTH` лежит в коде, который исполняет пайплайн. Oracle проверяет расхождение модели с этой разметкой, не качество формулы на новых данных.
+- Severity слабая (59.4% на этом прогоне) и при этом входит в Impact. На порядок мест это влияет, но gate её не блокирует.
+- Модель локальная, 14B (`qwen2.5:14b`), по одному сигналу. Полный прогон занял около 426 с.
+- Webhook выключен. Запуск — кнопка Execute или `scripts/run_cli.sh`.
+- Effort — число из каталога, не замер.
 
 ## Файлы
 
-- `scripts/data.js` — синтетический датасет (аккаунты, каталог, сигналы с разметкой)
-- `scripts/lib.js` — валидация, перекрёстная проверка, группировка, RICE, проверка чисел, метрики, gate
-- `scripts/report.js` — Markdown-отчёт
-- `scripts/mock_fixtures.js` — записанные ответы живого прогона для mock
-- `scripts/nodes/*.js` — код узлов n8n (к каждому при сборке подклеиваются библиотеки)
-- `scripts/test_logic.js` — unit-тесты; `scripts/simulate.js` — офлайн-прогон
-- `scripts/build_and_upload.py` — сборка и загрузка в локальный n8n (ключ API не печатается); `--dry-run` только пишет JSON
-- `scripts/record_fixtures.py <execution_id>` — запись ответов живого прогона в `mock_fixtures.js`
-- `scripts/run_cli.sh <workflow_id>` — запуск без UI через `n8n execute` (при запущенном n8n, отдельные порты)
+- `scripts/data.js` — синтетический датасет и `EMERGING_TRUTH`
+- `scripts/lib.js` — цитаты, словарь, кластеры, adapted RICE, числа, метрики, gate
+- `scripts/report.js` — Markdown
+- `scripts/mock_fixtures.js` — запись живого извлечения для mock
+- `scripts/nodes/*.js` — код узлов
+- `scripts/test_logic.js` — 107 assertions; `scripts/simulate.js` — офлайн mock
+- `scripts/build_and_upload.py` — сборка в локальный n8n; ключ не печатается
+- `scripts/record_fixtures.py` — пересъёмка mock с execution
+- `scripts/run_cli.sh` — `n8n execute` без UI
 - `workflows/` — экспорт JSON
