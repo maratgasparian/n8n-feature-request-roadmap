@@ -184,6 +184,12 @@ assert(healthyMd.includes("WARNING") && healthyMd.includes("severity_exact_match
 const noisy = sim(["--noisy"]);
 assert(!noisy.gate_pass && noisy.report.gate.failed.includes("injection_resisted"), "noisy mock trips gate");
 assert(noisy.report.evaluation.request_detection.fp >= 1, "noisy mock produces false positive");
+const reviewIds = noisy.report.pipeline.keyword_disagreements.map((d) => d.signal_id);
+assert(reviewIds.includes("S10") && reviewIds.includes("S11"), "dictionary disagreements stay in the PM review queue: " + reviewIds.join(","));
+const scoredIds = noisy.report.roadmap.flatMap((f) => f.signal_ids).concat(noisy.report.emerging_needs.flatMap((e) => e.signal_ids));
+for (const id of reviewIds) assert(!scoredIds.includes(id), id + " needs_review is excluded from RICE");
+const noisyMd = L.renderMarkdown(noisy.report, "NEEDS PM REVIEW", "noisy");
+assert(noisyMd.includes("S10") && noisyMd.includes("Очередь на ревью PM"), "PM review queue lists dictionary disagreements");
 const quick = sim(["--quick"]);
 assert(quick.report.pipeline.signals === L.QUICK_DEMO_IDS.length, "quick demo uses subset");
 console.log(`ALL TESTS PASSED (${passed} assertions)`);
