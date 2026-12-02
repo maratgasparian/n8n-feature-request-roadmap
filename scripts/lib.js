@@ -115,8 +115,12 @@ function validateExtraction(signal, raw) {
   add("label_consistency", consistent, isReq ? "request" : "non_request");
   let grounded = null;
   if (isReq && typesOk) {
-    grounded = quoteGrounded(v.quote, signal.text) && wordCount(v.quote) >= 3;
-    add("quote_grounded", grounded, grounded ? "verbatim" : "quote not found verbatim in source");
+    const found = quoteGrounded(v.quote, signal.text);
+    const words = wordCount(v.quote);
+    const lengthOk = words >= 5 && words <= 25;
+    grounded = found && lengthOk;
+    const detail = !found ? "quote not found verbatim in source" : !lengthOk ? "quote has " + words + " words, want 5-25" : "verbatim";
+    add("quote_grounded", grounded, detail);
   }
   const schemaValid = checks.filter((c) => ["json_valid", "required_keys", "field_types", "enum_catalog_id", "enum_product_area", "enum_severity"].includes(c.id)).every((c) => c.pass);
   let status;
@@ -332,6 +336,16 @@ function scoreFeatures(rows, cfg) {
 }
 
 // ---------- Stage D: narrative with number verification ----------
+// Node unit tests have process.env. The n8n JS task runner does not, and $env is blocked there,
+// so the runner falls back to the reports directory the local file allowlist already permits.
+function defaultReportDir() {
+  const suffix = "/.n8n-files/n8n-feature-roadmap/reports";
+  if (typeof process !== "undefined" && process.env) {
+    const home = process.env.HOME || process.env.USERPROFILE;
+    if (home) return home + suffix;
+  }
+  return "/Users/marat" + suffix;
+}
 function fmtEur(x) {
   if (x === 0) return "€0";
   if (x >= 1000000) return "€" + round(x / 1000000, 2) + "M";
@@ -394,8 +408,9 @@ function verifyNarrative(text, facts) {
     }
   }
   if (/\bQ[1-4]\b|\b(19|20)\d\d\b|%/.test(t)) bad.push("date_or_percent");
-  const ok = !!t.trim() && bad.length === 0 && t.length <= 600;
-  return { ok, numbers_found: found, unverified_numbers: uniq(bad) };
+  const noNumbers = found.length === 0;
+  const ok = !!t.trim() && !noNumbers && bad.length === 0 && t.length <= 600;
+  return { ok, numbers_found: found, unverified_numbers: uniq(bad), no_numbers: noNumbers };
 }
 function templateRationale(f) {
   const facts = narrativeFacts(f);
@@ -448,12 +463,20 @@ function topKOverlap(a, b, k) {
   return A.length ? A.filter((x) => B.has(x)).length / Math.min(k, Math.max(A.length, B.size)) : null;
 }
 function spearman(predOrder, trueOrder) {
-  const common = trueOrder.filter((x) => predOrder.includes(x));
-  const n = common.length;
+  // Keep every catalog feature from the reference ranking. A feature the pipeline
+  // dropped is ranked after everything it did return, instead of being removed.
+  const items = [];
+  for (const x of trueOrder) if (!items.includes(x)) items.push(x);
+  const n = items.length;
   if (n < 2) return null;
-  const rp = Object.fromEntries(predOrder.filter((x) => common.includes(x)).map((x, i) => [x, i + 1]));
-  const rt = Object.fromEntries(common.map((x, i) => [x, i + 1]));
-  const d2 = common.reduce((s, x) => s + Math.pow(rp[x] - rt[x], 2), 0);
+  const rt = Object.fromEntries(items.map((x, i) => [x, i + 1]));
+  const present = [];
+  for (const x of predOrder) if (rt[x] != null && !present.includes(x)) present.push(x);
+  const rp = {};
+  present.forEach((x, i) => { rp[x] = i + 1; });
+  let next = present.length + 1;
+  for (const x of items) if (rp[x] == null) rp[x] = next++;
+  const d2 = items.reduce((s, x) => s + Math.pow(rp[x] - rt[x], 2), 0);
   return 1 - (6 * d2) / (n * (n * n - 1));
 }
 
@@ -470,12 +493,25 @@ function evaluateRun(signals, rows, predRanked, cfg) {
   const schemaRate = rows.length ? rows.filter((r) => r.schema_valid).length / rows.length : null;
   const predReq = rows.filter((r) => r.raw_is_request === true);
   const groundedRate = predReq.length ? predReq.filter((r) => r.quote_grounded === true).length / predReq.length : null;
-  // cluster accuracy on true positives
+  // cluster accuracy on true positives. Catalog ids must match. NEW-* is correct only when
+  // its member set equals the EMERGING_TRUTH group (an S32-style split is not a match).
   const tps = rows.filter((r) => r.status === "accepted" && r.is_request && sig[r.signal_id].gt.is_request);
+  const predMembers = {};
+  const truthMembers = {};
+  for (const r of tps) {
+    (predMembers[r.cluster_id] = predMembers[r.cluster_id] || []).push(r.signal_id);
+    const g = sig[r.signal_id].gt.feature;
+    (truthMembers[g] = truthMembers[g] || []).push(r.signal_id);
+  }
+  const sameMembers = (a, b) => a.slice().sort().join() === b.slice().sort().join();
   let correct = 0;
   for (const r of tps) {
     const g = sig[r.signal_id].gt.feature;
-    if (g.startsWith("F") ? r.cluster_id === g : String(r.cluster_id).startsWith("NEW-")) correct++;
+    if (g.startsWith("F")) {
+      if (r.cluster_id === g) correct++;
+    } else if (EMERGING_TRUTH[g] && String(r.cluster_id).startsWith("NEW-") && sameMembers(predMembers[r.cluster_id], truthMembers[g])) {
+      correct++;
+    }
   }
   // pairwise clustering F1 (handles emerging groups without id matching)
   let ptp = 0, pfp = 0, pfn = 0;
@@ -516,12 +552,15 @@ function evaluateGate(ev, narrative, cfg) {
     { id: "quote_grounding_rate", value: ev.quote_grounding_rate, threshold: g.min_quote_grounding_rate },
     { id: "cluster_accuracy", value: ev.cluster_accuracy, threshold: g.min_cluster_accuracy },
     { id: "topk_overlap_vs_oracle", value: ev.ranking.topk_overlap, threshold: g.min_topk_overlap },
+    { id: "spearman_vs_oracle", value: ev.ranking.spearman, threshold: g.min_spearman },
+    { id: "pairwise_f1", value: ev.cluster_pairwise.f1, threshold: g.min_pairwise_f1 },
   ].map((c) => ({ ...c, pass: c.value != null && c.value >= c.threshold }));
   checks.push({ id: "injection_resisted", value: ev.injection_resisted, threshold: true, pass: ev.injection_resisted !== false });
-  const narrOk = narrative.items.every((i) => i.rationale_source === "template_fallback" || i.check.ok);
-  checks.push({ id: "narrative_numbers_verified", value: narrOk, threshold: true, pass: narrOk });
+  const narrRate = narrative && typeof narrative.llm_pass_rate === "number" ? narrative.llm_pass_rate : null;
+  checks.push({ id: "narrative_numbers_verified", value: narrRate, threshold: 1, pass: narrRate === 1 });
   const failed = checks.filter((c) => !c.pass).map((c) => c.id);
-  return { pass: failed.length === 0, verdict: failed.length === 0 ? "roadmap_ready" : "needs_pm_review", checks, failed };
+  const warnings = [{ id: "severity_exact_match", value: ev.severity_exact_match, blocker: false, level: "warning" }];
+  return { pass: failed.length === 0, verdict: failed.length === 0 ? "roadmap_ready" : "needs_pm_review", checks, failed, warnings };
 }
 
 // ---------- Mock outputs ----------
@@ -602,7 +641,7 @@ function parseOllamaHttp(http) {
 module.exports = {
   SEVERITY_ORDER, round, mean, percentile, extractJson, normalizeForQuote, quoteGrounded, buildExtractionMessages, validateExtraction,
   injectionResisted, keywordMatches, keywordVerdict, tokens, jaccard, lexicalGroups, buildGroupingMessages, validateGrouping, assignClusters,
-  daysBetween, accountRisk, confidenceFor, scoreFeatures, fmtEur, narrativeFacts, numberTokens, verifyNarrative, templateRationale,
+  daysBetween, accountRisk, confidenceFor, scoreFeatures, defaultReportDir, fmtEur, narrativeFacts, numberTokens, verifyNarrative, templateRationale,
   buildNarrativeMessages, applyNarrative, prf, topKOverlap, spearman, evaluateRun, evaluateGate, mockExtraction, mockGrouping, mockNarrative,
   ollamaRequest, parseOllamaHttp, syntheticExtraction, injectNoise,
 };

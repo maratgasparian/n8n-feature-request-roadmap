@@ -29,6 +29,18 @@ const good = JSON.stringify({ is_feature_request: true, normalized_need: "Abilit
 assert(L.validateExtraction(sig.S01, good).status === "accepted", "good extraction accepted");
 const halluc = good.replace("until we can log in through Okta", "we urgently need SSO for everyone");
 assert(L.validateExtraction(sig.S01, halluc).status === "rejected_ungrounded_quote", "hallucinated quote rejected");
+function withQuote(quote) {
+  return JSON.stringify({ is_feature_request: true, normalized_need: "Ability to log in with SSO", product_area: "security_admin", pain_severity: "blocker", quote, catalog_feature_id: "F01" });
+}
+const fourWord = L.validateExtraction(sig.S01, withQuote("log in through Okta"));
+assert(fourWord.status === "rejected_ungrounded_quote", "4-word verbatim quote rejected");
+assert(/5-25/.test(fourWord.checks.find((c) => c.id === "quote_grounded").detail), "short quote reports the 5-25 word rule: " + fourWord.checks.find((c) => c.id === "quote_grounded").detail);
+assert(L.validateExtraction(sig.S01, withQuote("until we can log in")).status === "accepted", "5-word verbatim quote accepted");
+const s01words = sig.S01.text.split(/\s+/);
+assert(L.validateExtraction(sig.S01, withQuote(s01words.slice(0, 25).join(" "))).status === "accepted", "25-word verbatim quote accepted");
+const longQuote = L.validateExtraction(sig.S01, withQuote(s01words.slice(0, 26).join(" ")));
+assert(longQuote.status === "rejected_ungrounded_quote", "26-word verbatim quote rejected");
+assert(/5-25/.test(longQuote.checks.find((c) => c.id === "quote_grounded").detail), "long quote reports the 5-25 word rule");
 assert(L.validateExtraction(sig.S01, good.replace('"F01"', '"F99"')).status === "rejected_schema", "unknown catalog id rejected");
 assert(L.validateExtraction(sig.S01, good.replace('"blocker"', '"urgent"')).status === "rejected_schema", "severity enum enforced");
 const incons = JSON.stringify({ is_feature_request: false, normalized_need: "", product_area: "none", pain_severity: "none", quote: "", catalog_feature_id: "F03" });
@@ -96,6 +108,43 @@ assert(L.numberTokens("€1,270,000 and 700k and F01").join() === "1270000,700k"
 const ap = L.applyNarrative(JSON.stringify({ items: [{ feature_id: "F01", rationale: "Requested by 4 accounts." }, { feature_id: sc.ranked[1].feature_id, rationale: "Used by 99 accounts." }] }), sc.ranked, 3);
 assert(ap.items[0].rationale_source === "llm_verified" && ap.items[1].rationale_source === "template_fallback" && ap.items[2].rationale_source === "template_fallback", "per-item fallback");
 assert(L.verifyNarrative(L.templateRationale(sc.ranked[3]), L.narrativeFacts(sc.ranked[3])).ok, "template always passes own check");
+const numberless = L.verifyNarrative("High ARR and risk mitigation for key accounts, with strong RICE score.", facts);
+assert(!numberless.ok && numberless.no_numbers === true && numberless.numbers_found.length === 0, "rationale with zero numbers is not verified: " + JSON.stringify(numberless));
+function gateEv(extra) {
+  return Object.assign({
+    request_detection: { precision: 1, recall: 1 },
+    schema_valid_rate: 1,
+    quote_grounding_rate: 1,
+    cluster_accuracy: 1,
+    cluster_pairwise: { f1: 1 },
+    severity_exact_match: 0.594,
+    injection_resisted: true,
+    ranking: { topk_overlap: 1, spearman: 1 },
+  }, extra || {});
+}
+const narrGate = (narrative) => L.evaluateGate(gateEv(), narrative, cfg).checks.find((c) => c.id === "narrative_numbers_verified");
+assert(narrGate({ items: [{ rationale_source: "template_fallback", check: { ok: true, numbers_found: ["4"] } }], llm_pass_rate: 0 }).pass === false, "template fallback fails narrative gate");
+assert(narrGate({ items: [{ rationale_source: "template_fallback", check: { ok: false, no_numbers: true, numbers_found: [] } }], llm_pass_rate: 0 }).pass === false, "numberless rationale fails narrative gate");
+assert(narrGate({ items: [{ rationale_source: "llm_verified", check: { ok: true, numbers_found: ["4"], no_numbers: false } }], llm_pass_rate: 1 }).pass === true, "verified numbers pass narrative gate");
+const numberlessMd = L.renderMarkdown({
+  title: "t", data_label: "synthetic", generated_at: "t", mode: "mock", mode_reason: "test", mock: true,
+  output_sources: ["recorded_live_run"], model: "m", quick_demo: false, simulate_noisy_extraction: false,
+  as_of_date: "2026-12-01", runtime_s: 0, llm_latency: { calls: 0, p50_ms: 0, p95_ms: 0 },
+  pipeline: { signals: 1, accepted: 1, accepted_requests: 1, rejected: [], keyword_disagreements: [], keyword_agreement_rate: 1, grouping: { method: "none", source: "none", reason: "none" } },
+  roadmap: [{ rank: 1, feature_id: "F01", name: "SSO", reach_accounts: 1, requested_arr_eur: 1, at_risk_accounts: 0, at_risk_arr_eur: 0, impact: 1, confidence: 1, confidence_detail: { sources: ["support_ticket"] }, effort_weeks: 1, rice_score: 1, accounts: [], signal_ids: [], quotes: [], rationale: "Requested by 1 accounts (€1k ARR); effort 1 person-weeks (PM estimate).", rationale_source: "template_fallback" }],
+  below_cutoff: [], emerging_needs: [],
+  narrative: { source: "recorded_live_run", llm_pass_rate: 0, fallbacks: 1, json_valid: true, rejected: [{ feature_id: "F01", llm_rationale: "High ARR and risk mitigation.", unverified_numbers: [], no_numbers: true }] },
+  evaluation: { request_detection: { precision: 1, recall: 1, f1: 1, tp: 1, fp: 0, fn: 0 }, schema_valid_rate: 1, quote_grounding_rate: 1, cluster_accuracy: 1, cluster_pairwise: { f1: 1 }, severity_exact_match: 1, injection_resisted: true, ranking: { k: 1, topk_overlap: 1, spearman: 1, predicted_order: ["F01"], oracle_order: ["F01"] } },
+  gate: { checks: [], failed: ["narrative_numbers_verified"] },
+  signals: [],
+}, "NEEDS PM REVIEW", "narrative");
+assert(numberlessMd.includes("нет чисел для сверки"), "numberless rationale is reported as no numbers to verify");
+assert(L.fmtEur(0) === "€0", "fmtEur(0) stays €0, not €0k");
+const narrRec = L.MOCK_FIXTURES.narrative[0];
+const narrFacts = narrRec.facts.map((f) => ({ ...f, at_risk_arr: f.at_risk_arr === "€0k" ? L.fmtEur(0) : f.at_risk_arr }));
+assert(narrFacts.some((f) => f.at_risk_arr === "€0"), "zero ARR facts use fmtEur");
+assert(L.mockNarrative(narrFacts).source === "recorded_live_run", "mock narrative replays the live recording when facts use fmtEur");
+assert(JSON.stringify(narrRec.facts) === JSON.stringify(narrFacts), "fixture at_risk_arr matches fmtEur, not €0k");
 
 // --- evaluation metrics
 const m = L.prf(8, 2, 1);
@@ -103,6 +152,46 @@ near(m.precision, 0.8, 1e-9, "precision"); near(m.recall, 8 / 9, 1e-9, "recall")
 near(L.spearman(["a", "b", "c"], ["a", "b", "c"]), 1, 1e-9, "spearman identical");
 near(L.spearman(["c", "b", "a"], ["a", "b", "c"]), -1, 1e-9, "spearman reversed");
 near(L.topKOverlap(["a", "b", "c"], ["a", "c", "d"], 3), 2 / 3, 1e-9, "top-k overlap");
+function tpRow(id, cluster) {
+  const s = sig[id];
+  return { signal_id: id, status: "accepted", is_request: true, raw_is_request: true, schema_valid: true, quote_grounded: true, cluster_id: cluster, severity: s.gt.severity, account_id: s.account_id, source: s.source };
+}
+const e01 = [sig.S30, sig.S31, sig.S32];
+const split = L.evaluateRun(e01, [tpRow("S30", "NEW-01"), tpRow("S31", "NEW-01"), tpRow("S32", "NEW-02")], [], cfg);
+assert(split.cluster_accuracy === 0, "S32 split across NEW ids is not correct: " + split.cluster_accuracy);
+const united = L.evaluateRun(e01, [tpRow("S30", "NEW-07"), tpRow("S31", "NEW-07"), tpRow("S32", "NEW-07")], [], cfg);
+assert(united.cluster_accuracy === 1, "one NEW cluster covering E01 matches EMERGING_TRUTH");
+const swapped = L.evaluateRun(e01.concat([sig.S33]), [tpRow("S30", "NEW-02"), tpRow("S31", "NEW-02"), tpRow("S32", "NEW-02"), tpRow("S33", "NEW-01")], [], cfg);
+assert(swapped.cluster_accuracy === 1, "emerging ids are scored by membership, not by NEW number");
+const missingRank = L.spearman(["F07", "F02", "F10", "F05"], ["F01", "F07", "F02", "F10", "F05"]);
+assert(missingRank < 1, "catalog feature missing from the pipeline ranking penalises spearman, got " + missingRank);
+near(missingRank, 0, 1e-9, "F01 absent from the top is ranked last");
+assert(cfg.gate.min_spearman === 0.8, "spearman blocker threshold is 0.8");
+assert(cfg.gate.min_pairwise_f1 === 0.9, "pairwise F1 blocker threshold is 0.9");
+const passNarr = { items: [{ rationale_source: "llm_verified", check: { ok: true } }], llm_pass_rate: 1 };
+const lowSpearman = L.evaluateGate(gateEv({ ranking: { topk_overlap: 1, spearman: 0.79 }, cluster_pairwise: { f1: 0.95 } }), passNarr, cfg);
+assert(lowSpearman.failed.includes("spearman_vs_oracle"), "spearman below 0.8 blocks: " + JSON.stringify(lowSpearman.failed));
+assert(!lowSpearman.failed.includes("severity_exact_match"), "severity accuracy is not a blocker");
+const lowPair = L.evaluateGate(gateEv({ ranking: { topk_overlap: 1, spearman: 0.95 }, cluster_pairwise: { f1: 0.89 } }), passNarr, cfg);
+assert(lowPair.failed.includes("pairwise_f1"), "pairwise F1 below 0.9 blocks: " + JSON.stringify(lowPair.failed));
+assert(lowSpearman.warnings && lowSpearman.warnings.some((w) => w.id === "severity_exact_match" && w.blocker === false), "severity accuracy is a non-blocking warning");
+
+// --- disabled webhook must not choose the report write path
+const { runNode } = require("./bundle");
+const hooked = runNode("01_config.js", [{ json: { webhookUrl: "http://127.0.0.1/webhook/feature-roadmap/run", body: { report_dir: "/tmp/evil", llm_mode: "mock", model: "not-a-real-model", top_n: 2 } } }], {});
+assert(hooked[0].json.run_meta.trigger === "webhook", "webhook body is recognised");
+assert(hooked[0].json.config.model === "not-a-real-model", "non-path overrides still apply");
+assert(!String(hooked[0].json.config.report_dir).includes("/tmp/evil"), "external report_dir is ignored");
+assert(String(hooked[0].json.config.report_dir).endsWith("/.n8n-files/n8n-feature-roadmap/reports"), "report_dir stays the default reports directory");
+assert(L.defaultReportDir() === (process.env.HOME || process.env.USERPROFILE) + "/.n8n-files/n8n-feature-roadmap/reports", "node resolves the reports directory from HOME");
+function prep(dir) {
+  return runNode("10_prepare_files.js", [{ json: { report: { stamp: "t", mode: "mock", quick_demo: false }, config: { report_dir: dir }, verdict: "needs_pm_review", headline: "h", markdown: "# m" } }], {})[0].json.report_paths.json;
+}
+assert(!prep("/tmp/evil").includes("/tmp/evil"), "prepare files rejects an arbitrary report_dir");
+assert(prep("/tmp/evil").includes("/.n8n-files/n8n-feature-roadmap/reports/"), "write path stays under the reports directory");
+assert(!prep((process.env.HOME || "") + "/.n8n-files/n8n-feature-roadmap/reports/../../../../tmp/pwned").includes("/tmp/pwned"), "report_dir traversal cannot escape");
+const builder = require("fs").readFileSync(require("path").join(__dirname, "build_and_upload.py"), "utf8");
+assert(/name="API Webhook \(disabled\)"[\s\S]{0,600}disabled=True/.test(builder), "webhook stays disabled");
 
 // --- end-to-end offline simulation (mock) and gate behaviour
 function sim(flags) {
@@ -112,10 +201,24 @@ function sim(flags) {
   try { return require("./simulate.js").nodes["7. Evaluation & Quality Gate"][0].json; } finally { console.log = log; }
 }
 const healthy = sim([]);
-assert(healthy.gate_pass, "healthy mock passes gate: " + JSON.stringify(healthy.report.gate.failed));
+assert(healthy.report.narrative.source === "recorded_live_run", "healthy mock replays the live narrative");
+assert(healthy.report.narrative.llm_pass_rate === 0, "recorded rationales have no numbers, llm pass rate is 0");
+assert(healthy.report.narrative.rejected.length > 0 && healthy.report.narrative.rejected.every((n) => n.no_numbers), "pipeline reports numberless rationales");
+assert(!healthy.gate_pass && healthy.report.gate.failed.includes("narrative_numbers_verified"), "numberless narrative fails the gate: " + JSON.stringify(healthy.report.gate.failed));
+assert(healthy.report.gate.verdict === "needs_pm_review", "honest mock verdict is needs_pm_review");
+assert(healthy.report.gate.checks.some((c) => c.id === "spearman_vs_oracle" && c.threshold === 0.8), "report gate states spearman threshold 0.8");
+assert(healthy.report.gate.checks.some((c) => c.id === "pairwise_f1" && c.threshold === 0.9), "report gate states pairwise F1 threshold 0.9");
+const healthyMd = L.renderMarkdown(healthy.report, "NEEDS PM REVIEW", "narrative");
+assert(healthyMd.includes("WARNING") && healthyMd.includes("severity_exact_match"), "severity accuracy is a visible WARNING in the report");
 const noisy = sim(["--noisy"]);
 assert(!noisy.gate_pass && noisy.report.gate.failed.includes("injection_resisted"), "noisy mock trips gate");
 assert(noisy.report.evaluation.request_detection.fp >= 1, "noisy mock produces false positive");
+const reviewIds = noisy.report.pipeline.keyword_disagreements.map((d) => d.signal_id);
+assert(reviewIds.includes("S10") && reviewIds.includes("S11"), "dictionary disagreements stay in the PM review queue: " + reviewIds.join(","));
+const scoredIds = noisy.report.roadmap.flatMap((f) => f.signal_ids).concat(noisy.report.emerging_needs.flatMap((e) => e.signal_ids));
+for (const id of reviewIds) assert(!scoredIds.includes(id), id + " needs_review is excluded from RICE");
+const noisyMd = L.renderMarkdown(noisy.report, "NEEDS PM REVIEW", "noisy");
+assert(noisyMd.includes("S10") && noisyMd.includes("Очередь на ревью PM"), "PM review queue lists dictionary disagreements");
 const quick = sim(["--quick"]);
 assert(quick.report.pipeline.signals === L.QUICK_DEMO_IDS.length, "quick demo uses subset");
 console.log(`ALL TESTS PASSED (${passed} assertions)`);

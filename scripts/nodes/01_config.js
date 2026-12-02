@@ -4,15 +4,15 @@ const body = (incoming.body && typeof incoming.body === "object" && !Array.isArr
 
 const CONFIG_DEFAULTS = {
   llm_mode: "auto",            // auto | ollama | mock  (mock = повтор записанных ответов живого прогона, явно помечается в отчёте)
-  quick_demo: false,           // true → 14 сигналов вместо 40 (≈3–4 мин вместо ≈10 мин на qwen2.5:14b)
-  simulate_noisy_extraction: false, // только для mock: детерминированно «портит» 8 ответов, чтобы показать срабатывание gate
+  quick_demo: false,           // true → 14 сигналов вместо 40 (замер quick-demo 153 с, полный прогон 403 с на qwen2.5:14b)
+  simulate_noisy_extraction: false, // только для mock: детерминированно «портит» 9 ответов, чтобы показать срабатывание gate
   model: "qwen2.5:14b",
   ollama_url: "http://127.0.0.1:11434",
   seed: 42,
   num_ctx: 8192,
   as_of_date: "2026-12-01",    // дата «сегодня» для окна продлений; зафиксирована ради воспроизводимости
   top_n: 10,
-  report_dir: (process.env.HOME || process.env.USERPROFILE || ".") + "/.n8n-files/n8n-feature-roadmap/reports",
+  report_dir: defaultReportDir(),
   scoring: {
     // RICE = Reach × Impact × Confidence / Effort
     severity_multiplier: { blocker: 3, high: 2, medium: 1, low: 0.5 },
@@ -34,11 +34,14 @@ const CONFIG_DEFAULTS = {
     min_quote_grounding_rate: 0.9,
     min_cluster_accuracy: 0.85,
     min_topk_overlap: 0.8,
+    min_spearman: 0.8,       // blocker: rank correlation vs oracle, missing catalog features count
+    min_pairwise_f1: 0.9,    // blocker: pairwise clustering F1
   },
 };
 
 const config = JSON.parse(JSON.stringify(CONFIG_DEFAULTS));
-for (const key of ["llm_mode", "quick_demo", "simulate_noisy_extraction", "model", "as_of_date", "report_dir", "top_n"]) {
+// report_dir is not taken from the request: the disabled webhook must not choose the write path.
+for (const key of ["llm_mode", "quick_demo", "simulate_noisy_extraction", "model", "as_of_date", "top_n"]) {
   if (body[key] !== undefined) config[key] = body[key];
 }
 config.quick_demo = config.quick_demo === true || config.quick_demo === "true";

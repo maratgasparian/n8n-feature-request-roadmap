@@ -20,7 +20,7 @@ const accepted = st.rows.filter((r) => r.status === "accepted" && r.is_request).
 const assigned = assignClusters(accepted, grouping);
 const clusterOf = Object.fromEntries(assigned.rows.map((r) => [r.signal_id, r.cluster_id]));
 const rows = st.rows.map((r) => ({ ...r, cluster_id: clusterOf[r.signal_id] || null }));
-const scoringRows = assigned.rows.map((r) => ({ signal_id: r.signal_id, account_id: r.account_id, source: r.source, cluster_id: r.cluster_id, severity: r.severity, quote: r.quote }));
+const scoringRows = assigned.rows.filter((r) => !(r.keyword_check && r.keyword_check.needs_review)).map((r) => ({ signal_id: r.signal_id, account_id: r.account_id, source: r.source, cluster_id: r.cluster_id, severity: r.severity, quote: r.quote }));
 const scored = scoreFeatures(scoringRows, cfg);
 for (const u of scored.unsized) {
   const e = assigned.emerging.find((x) => x.id === u.feature_id);

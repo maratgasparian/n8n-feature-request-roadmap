@@ -38,7 +38,7 @@ const report = {
   below_cutoff: st.scored.ranked.slice(cfg.top_n).map((f) => ({ feature_id: f.feature_id, name: f.name, rank: f.rank, rice_score: f.rice_score })),
   emerging_needs: st.scored.unsized,
   narrative: { source: st.narrative.source, llm_pass_rate: st.narrative.llm_pass_rate, fallbacks: st.narrative.fallbacks, json_valid: st.narrative.json_valid,
-    rejected: st.narrative.items.filter((i) => i.rationale_source === "template_fallback").map((i) => ({ feature_id: i.feature_id, llm_rationale: i.llm_rationale, unverified_numbers: i.check.unverified_numbers })) },
+    rejected: st.narrative.items.filter((i) => i.rationale_source === "template_fallback").map((i) => ({ feature_id: i.feature_id, llm_rationale: i.llm_rationale, unverified_numbers: i.check.unverified_numbers, no_numbers: !!i.check.no_numbers })) },
   evaluation: ev,
   gate,
   signals: st.rows.map((r) => ({ signal_id: r.signal_id, account_id: r.account_id, source: r.source, status: r.status, is_request: r.is_request, llm_feature_id: r.llm_feature_id, cluster_id: r.cluster_id, severity: r.severity, need: r.need, quote: r.quote, duration_ms: r.duration_ms ? Math.round(r.duration_ms) : null, output_source: r.output_source, raw_output: r.raw_output })),

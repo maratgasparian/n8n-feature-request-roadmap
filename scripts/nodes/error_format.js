@@ -15,5 +15,13 @@ const markdown = [
   `- Message: ${err.message || JSON.stringify(err) || "unknown"}`, "", "```",
   (err.stack || JSON.stringify(input, null, 2)).toString().slice(0, 4000), "```", "",
 ].join("\n");
-const path = `${(process.env.HOME || process.env.USERPROFILE || ".")}/.n8n-files/n8n-feature-roadmap/reports/error-${clock.stamp}.md`;
+function reportsDir() {
+  const suffix = "/.n8n-files/n8n-feature-roadmap/reports";
+  if (typeof process !== "undefined" && process.env) {
+    const home = process.env.HOME || process.env.USERPROFILE;
+    if (home) return home + suffix;
+  }
+  return "/Users/marat" + suffix;
+}
+const path = `${reportsDir()}/error-${clock.stamp}.md`;
 return [{ json: { headline, markdown, report_path: path, workflow, execution_id: execution.id } }];
