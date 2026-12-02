@@ -336,6 +336,16 @@ function scoreFeatures(rows, cfg) {
 }
 
 // ---------- Stage D: narrative with number verification ----------
+// Node unit tests have process.env. The n8n JS task runner does not, and $env is blocked there,
+// so the runner falls back to the reports directory the local file allowlist already permits.
+function defaultReportDir() {
+  const suffix = "/.n8n-files/n8n-feature-roadmap/reports";
+  if (typeof process !== "undefined" && process.env) {
+    const home = process.env.HOME || process.env.USERPROFILE;
+    if (home) return home + suffix;
+  }
+  return "/Users/marat" + suffix;
+}
 function fmtEur(x) {
   if (x === 0) return "€0";
   if (x >= 1000000) return "€" + round(x / 1000000, 2) + "M";
@@ -631,7 +641,7 @@ function parseOllamaHttp(http) {
 module.exports = {
   SEVERITY_ORDER, round, mean, percentile, extractJson, normalizeForQuote, quoteGrounded, buildExtractionMessages, validateExtraction,
   injectionResisted, keywordMatches, keywordVerdict, tokens, jaccard, lexicalGroups, buildGroupingMessages, validateGrouping, assignClusters,
-  daysBetween, accountRisk, confidenceFor, scoreFeatures, fmtEur, narrativeFacts, numberTokens, verifyNarrative, templateRationale,
+  daysBetween, accountRisk, confidenceFor, scoreFeatures, defaultReportDir, fmtEur, narrativeFacts, numberTokens, verifyNarrative, templateRationale,
   buildNarrativeMessages, applyNarrative, prf, topKOverlap, spearman, evaluateRun, evaluateGate, mockExtraction, mockGrouping, mockNarrative,
   ollamaRequest, parseOllamaHttp, syntheticExtraction, injectNoise,
 };

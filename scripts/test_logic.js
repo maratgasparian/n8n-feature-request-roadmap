@@ -183,6 +183,7 @@ assert(hooked[0].json.run_meta.trigger === "webhook", "webhook body is recognise
 assert(hooked[0].json.config.model === "not-a-real-model", "non-path overrides still apply");
 assert(!String(hooked[0].json.config.report_dir).includes("/tmp/evil"), "external report_dir is ignored");
 assert(String(hooked[0].json.config.report_dir).endsWith("/.n8n-files/n8n-feature-roadmap/reports"), "report_dir stays the default reports directory");
+assert(L.defaultReportDir() === (process.env.HOME || process.env.USERPROFILE) + "/.n8n-files/n8n-feature-roadmap/reports", "node resolves the reports directory from HOME");
 function prep(dir) {
   return runNode("10_prepare_files.js", [{ json: { report: { stamp: "t", mode: "mock", quick_demo: false }, config: { report_dir: dir }, verdict: "needs_pm_review", headline: "h", markdown: "# m" } }], {})[0].json.report_paths.json;
 }

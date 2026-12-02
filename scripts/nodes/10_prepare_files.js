@@ -1,8 +1,5 @@
 const input = $input.first().json;
 const report = input.report;
-function defaultReportDir() {
-  return (process.env.HOME || process.env.USERPROFILE || ".") + "/.n8n-files/n8n-feature-roadmap/reports";
-}
 // An external report_dir must not escape the reports directory (including via "..").
 function confinedReportDir(dir) {
   const fallback = defaultReportDir();

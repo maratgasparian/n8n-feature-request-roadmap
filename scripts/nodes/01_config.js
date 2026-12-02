@@ -12,7 +12,7 @@ const CONFIG_DEFAULTS = {
   num_ctx: 8192,
   as_of_date: "2026-12-01",    // дата «сегодня» для окна продлений; зафиксирована ради воспроизводимости
   top_n: 10,
-  report_dir: (process.env.HOME || process.env.USERPROFILE || ".") + "/.n8n-files/n8n-feature-roadmap/reports",
+  report_dir: defaultReportDir(),
   scoring: {
     // RICE = Reach × Impact × Confidence / Effort
     severity_multiplier: { blocker: 3, high: 2, medium: 1, low: 0.5 },
