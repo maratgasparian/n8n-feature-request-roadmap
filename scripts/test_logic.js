@@ -109,6 +109,17 @@ near(m.precision, 0.8, 1e-9, "precision"); near(m.recall, 8 / 9, 1e-9, "recall")
 near(L.spearman(["a", "b", "c"], ["a", "b", "c"]), 1, 1e-9, "spearman identical");
 near(L.spearman(["c", "b", "a"], ["a", "b", "c"]), -1, 1e-9, "spearman reversed");
 near(L.topKOverlap(["a", "b", "c"], ["a", "c", "d"], 3), 2 / 3, 1e-9, "top-k overlap");
+function tpRow(id, cluster) {
+  const s = sig[id];
+  return { signal_id: id, status: "accepted", is_request: true, raw_is_request: true, schema_valid: true, quote_grounded: true, cluster_id: cluster, severity: s.gt.severity, account_id: s.account_id, source: s.source };
+}
+const e01 = [sig.S30, sig.S31, sig.S32];
+const split = L.evaluateRun(e01, [tpRow("S30", "NEW-01"), tpRow("S31", "NEW-01"), tpRow("S32", "NEW-02")], [], cfg);
+assert(split.cluster_accuracy === 0, "S32 split across NEW ids is not correct: " + split.cluster_accuracy);
+const united = L.evaluateRun(e01, [tpRow("S30", "NEW-07"), tpRow("S31", "NEW-07"), tpRow("S32", "NEW-07")], [], cfg);
+assert(united.cluster_accuracy === 1, "one NEW cluster covering E01 matches EMERGING_TRUTH");
+const swapped = L.evaluateRun(e01.concat([sig.S33]), [tpRow("S30", "NEW-02"), tpRow("S31", "NEW-02"), tpRow("S32", "NEW-02"), tpRow("S33", "NEW-01")], [], cfg);
+assert(swapped.cluster_accuracy === 1, "emerging ids are scored by membership, not by NEW number");
 
 // --- end-to-end offline simulation (mock) and gate behaviour
 function sim(flags) {

@@ -470,12 +470,25 @@ function evaluateRun(signals, rows, predRanked, cfg) {
   const schemaRate = rows.length ? rows.filter((r) => r.schema_valid).length / rows.length : null;
   const predReq = rows.filter((r) => r.raw_is_request === true);
   const groundedRate = predReq.length ? predReq.filter((r) => r.quote_grounded === true).length / predReq.length : null;
-  // cluster accuracy on true positives
+  // cluster accuracy on true positives. Catalog ids must match. NEW-* is correct only when
+  // its member set equals the EMERGING_TRUTH group (an S32-style split is not a match).
   const tps = rows.filter((r) => r.status === "accepted" && r.is_request && sig[r.signal_id].gt.is_request);
+  const predMembers = {};
+  const truthMembers = {};
+  for (const r of tps) {
+    (predMembers[r.cluster_id] = predMembers[r.cluster_id] || []).push(r.signal_id);
+    const g = sig[r.signal_id].gt.feature;
+    (truthMembers[g] = truthMembers[g] || []).push(r.signal_id);
+  }
+  const sameMembers = (a, b) => a.slice().sort().join() === b.slice().sort().join();
   let correct = 0;
   for (const r of tps) {
     const g = sig[r.signal_id].gt.feature;
-    if (g.startsWith("F") ? r.cluster_id === g : String(r.cluster_id).startsWith("NEW-")) correct++;
+    if (g.startsWith("F")) {
+      if (r.cluster_id === g) correct++;
+    } else if (EMERGING_TRUTH[g] && String(r.cluster_id).startsWith("NEW-") && sameMembers(predMembers[r.cluster_id], truthMembers[g])) {
+      correct++;
+    }
   }
   // pairwise clustering F1 (handles emerging groups without id matching)
   let ptp = 0, pfp = 0, pfn = 0;
