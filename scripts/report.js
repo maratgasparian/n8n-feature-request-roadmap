@@ -32,7 +32,13 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   L.push("");
   for (const f of report.roadmap) {
     L.push(`### ${f.rank}. ${f.name} (${f.feature_id})`);
-    L.push(`${f.rationale || ""} _(${f.rationale_source === "llm_verified" ? "текст LLM, все числа сверены с расчётом" : "шаблон: текст LLM не прошёл сверку чисел или отсутствует"})_`);
+    const rejectedNarr = (report.narrative.rejected || []).find((n) => n.feature_id === f.feature_id);
+    const narrNote = f.rationale_source === "llm_verified"
+      ? "текст LLM, все числа сверены с расчётом"
+      : rejectedNarr && rejectedNarr.no_numbers
+        ? "в тексте нет чисел для сверки"
+        : "шаблон: текст LLM не прошёл сверку чисел или отсутствует";
+    L.push(`${f.rationale || ""} _(${narrNote})_`);
     L.push(`- Аккаунты: ${f.accounts.map((a) => `${a.name} (${fmtEur(a.arr_eur)}, ${a.severity}${a.risk.renewal_soon ? ", продление через " + a.risk.days_to_renewal + " дн." : ""}${a.risk.churn_risk ? ", churn-risk" : ""})`).join("; ")}`);
     L.push(`- Сигналы: ${f.signal_ids.join(", ")}; источники: ${f.confidence_detail.sources.join(", ")}`);
     for (const q of f.quotes.slice(0, 3)) L.push(`  - «${mdEscape(q.quote)}» — ${q.account}, ${q.source} (${q.signal_id})`);
@@ -64,7 +70,11 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   const review = [];
   for (const r of report.pipeline.rejected) review.push(`- ${r.signal_id}: ${r.status} — ${r.failed.join("; ")}`);
   for (const d of report.pipeline.keyword_disagreements) review.push(`- ${d.signal_id}: LLM → ${d.llm}, словарь → ${d.keywords} ${JSON.stringify(d.matches)}`);
-  for (const n of report.narrative.rejected) if (n.llm_rationale != null) review.push(`- нарратив ${n.feature_id}: текст LLM отклонён, непроверенные числа ${JSON.stringify(n.unverified_numbers)} → шаблон`);
+  for (const n of report.narrative.rejected) {
+    if (n.llm_rationale == null) continue;
+    if (n.no_numbers) review.push(`- нарратив ${n.feature_id}: в тексте нет чисел для сверки → шаблон`);
+    else review.push(`- нарратив ${n.feature_id}: текст LLM отклонён, непроверенные числа ${JSON.stringify(n.unverified_numbers)} → шаблон`);
+  }
   L.push(review.length ? review.join("\n") : "Пусто.");
   L.push("", "## Сигналы", "", "| Сигнал | Источник | Статус | Запрос | LLM id | Кластер | Severity | мс |", "|---|---|---|:---:|---|---|---|---:|");
   for (const s of report.signals) L.push(`| ${s.signal_id} | ${s.source} | ${s.status} | ${s.is_request == null ? "?" : s.is_request ? "да" : "нет"} | ${s.llm_feature_id || ""} | ${s.cluster_id || ""} | ${s.severity || ""} | ${s.duration_ms == null ? "" : s.duration_ms} |`);

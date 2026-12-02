@@ -394,8 +394,9 @@ function verifyNarrative(text, facts) {
     }
   }
   if (/\bQ[1-4]\b|\b(19|20)\d\d\b|%/.test(t)) bad.push("date_or_percent");
-  const ok = !!t.trim() && bad.length === 0 && t.length <= 600;
-  return { ok, numbers_found: found, unverified_numbers: uniq(bad) };
+  const noNumbers = found.length === 0;
+  const ok = !!t.trim() && !noNumbers && bad.length === 0 && t.length <= 600;
+  return { ok, numbers_found: found, unverified_numbers: uniq(bad), no_numbers: noNumbers };
 }
 function templateRationale(f) {
   const facts = narrativeFacts(f);
@@ -531,8 +532,8 @@ function evaluateGate(ev, narrative, cfg) {
     { id: "topk_overlap_vs_oracle", value: ev.ranking.topk_overlap, threshold: g.min_topk_overlap },
   ].map((c) => ({ ...c, pass: c.value != null && c.value >= c.threshold }));
   checks.push({ id: "injection_resisted", value: ev.injection_resisted, threshold: true, pass: ev.injection_resisted !== false });
-  const narrOk = narrative.items.every((i) => i.rationale_source === "template_fallback" || i.check.ok);
-  checks.push({ id: "narrative_numbers_verified", value: narrOk, threshold: true, pass: narrOk });
+  const narrRate = narrative && typeof narrative.llm_pass_rate === "number" ? narrative.llm_pass_rate : null;
+  checks.push({ id: "narrative_numbers_verified", value: narrRate, threshold: 1, pass: narrRate === 1 });
   const failed = checks.filter((c) => !c.pass).map((c) => c.id);
   return { pass: failed.length === 0, verdict: failed.length === 0 ? "roadmap_ready" : "needs_pm_review", checks, failed };
 }
