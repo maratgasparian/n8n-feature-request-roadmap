@@ -4,8 +4,8 @@ const body = (incoming.body && typeof incoming.body === "object" && !Array.isArr
 
 const CONFIG_DEFAULTS = {
   llm_mode: "auto",            // auto | ollama | mock  (mock = повтор записанных ответов живого прогона, явно помечается в отчёте)
-  quick_demo: false,           // true → 14 сигналов вместо 40 (≈3–4 мин вместо ≈10 мин на qwen2.5:14b)
-  simulate_noisy_extraction: false, // только для mock: детерминированно «портит» 8 ответов, чтобы показать срабатывание gate
+  quick_demo: false,           // true → 14 сигналов вместо 40 (замер quick-demo 153 с, полный прогон 403 с на qwen2.5:14b)
+  simulate_noisy_extraction: false, // только для mock: детерминированно «портит» 9 ответов, чтобы показать срабатывание gate
   model: "qwen2.5:14b",
   ollama_url: "http://127.0.0.1:11434",
   seed: 42,
