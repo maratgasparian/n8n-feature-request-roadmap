@@ -1,7 +1,7 @@
-// 2. Build Extraction Plan — один item на сигнал + выбор режима (live Ollama или mock).
+// 2. Build Extraction Plan — one item per signal, plus the mode choice (live Ollama or mock).
 function readJson(name) { try { return $(name).first().json || {}; } catch (e) { return {}; } }
 const planned = readJson("1. Config & Synthetic Dataset");
-if (!planned.config) throw new Error("Не найден конфиг из узла «1. Config & Synthetic Dataset».");
+if (!planned.config) throw new Error("Config from node \"1. Config & Synthetic Dataset\" was not found.");
 const config = planned.config;
 
 const health = (() => { try { return $("Check Ollama Health").first().json || {}; } catch (e) { return { error: String(e.message || e) }; } })();
@@ -12,9 +12,9 @@ const modelFound = models.some((n) => n === config.model || n.split(":")[0] === 
 
 let mode = config.llm_mode, mode_reason = "explicit";
 if (mode === "auto") { mode = ollamaUp && modelFound ? "ollama" : "mock"; mode_reason = ollamaUp ? (modelFound ? "ollama_reachable" : "model_missing_fallback_to_mock") : "ollama_unavailable_fallback_to_mock"; }
-if (mode === "ollama" && !ollamaUp) throw new Error("Ollama не отвечает на 127.0.0.1:11434. Запустите `open -a Ollama` или поставьте llm_mode=mock.");
-if (mode === "ollama" && !modelFound) throw new Error(`Модель ${config.model} не найдена в Ollama. Доступны: ${models.join(", ")}`);
-if (mode === "ollama" && config.simulate_noisy_extraction) throw new Error("simulate_noisy_extraction работает только в mock-режиме.");
+if (mode === "ollama" && !ollamaUp) throw new Error("Ollama is not responding on 127.0.0.1:11434. Run `open -a Ollama` or set llm_mode=mock.");
+if (mode === "ollama" && !modelFound) throw new Error(`Model ${config.model} was not found in Ollama. Available: ${models.join(", ")}`);
+if (mode === "ollama" && config.simulate_noisy_extraction) throw new Error("simulate_noisy_extraction works only in mock mode.");
 
 const use_live_llm = mode === "ollama";
 const byIdSig = Object.fromEntries(SIGNALS.map((s) => [s.id, s]));

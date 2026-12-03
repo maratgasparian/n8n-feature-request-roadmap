@@ -1,29 +1,29 @@
-// 1. Config & Synthetic Dataset — все настройки и веса скоринга в одном месте.
+// 1. Config & Synthetic Dataset — every setting and scoring weight in one place.
 const incoming = ($input.first() && $input.first().json) || {};
 const body = (incoming.body && typeof incoming.body === "object" && !Array.isArray(incoming.body)) ? incoming.body : incoming;
 
 const CONFIG_DEFAULTS = {
-  llm_mode: "auto",            // auto | ollama | mock  (mock = повтор записанных ответов живого прогона, явно помечается в отчёте)
-  quick_demo: false,           // true → 14 сигналов вместо 40 (замер quick-demo 153 с, полный прогон 403 с на qwen2.5:14b)
-  simulate_noisy_extraction: false, // только для mock: детерминированно «портит» 9 ответов, чтобы показать срабатывание gate
+  llm_mode: "auto",            // auto | ollama | mock  (mock = replay of recorded live-run answers, explicitly marked in the report)
+  quick_demo: false,           // true → 14 signals instead of 40 (quick-demo measured 153 s, full run 403 s on qwen2.5:14b)
+  simulate_noisy_extraction: false, // mock only: deterministically corrupts 9 answers to show the gate firing
   model: "qwen2.5:14b",
   ollama_url: "http://127.0.0.1:11434",
   seed: 42,
   num_ctx: 8192,
-  as_of_date: "2026-12-01",    // дата «сегодня» для окна продлений; зафиксирована ради воспроизводимости
+  as_of_date: "2026-12-01",    // "today" for the renewal window; fixed for reproducibility
   top_n: 10,
   report_dir: defaultReportDir(),
   scoring: {
     // RICE = Reach × Impact × Confidence / Effort
     severity_multiplier: { blocker: 3, high: 2, medium: 1, low: 0.5 },
-    renewal_window_days: 90,   // продление в ближайшие N дней → буст
+    renewal_window_days: 90,   // renewal within the next N days → boost
     renewal_boost: 0.5,
     churn_boost: 0.5,
     max_risk_multiplier: 2,
     confidence_base: 0.4,
     confidence_per_extra_signal: 0.15,
     confidence_per_extra_source: 0.1,
-    // насколько верим источнику: дословные слова клиента > пересказ менеджера
+    // how much we trust the source: the customer's own words > a manager's retelling
     source_credibility: { support_ticket: 1.0, nps_review: 0.9, sales_call: 0.8, csm_note: 0.7 },
   },
   eval: { top_k: 5 },

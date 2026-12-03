@@ -182,7 +182,7 @@ function keywordVerdict(signalText, llmId) {
 
 const STOPWORDS = new Set("ability to the a an of for and or in on with from by be their our own see check status at is are that this it as via when into without".split(" "));
 function tokens(s) {
-  return uniq(String(s || "").toLowerCase().replace(/[^a-z0-9а-яё ]+/gi, " ").split(/\s+/).filter((w) => w.length > 2 && !STOPWORDS.has(w))
+  return uniq(String(s || "").toLowerCase().replace(/[^a-z0-9 ]+/gi, " ").split(/\s+/).filter((w) => w.length > 2 && !STOPWORDS.has(w))
     .map((w) => w.replace(/(ies|es|s)$/, "")));
 }
 function jaccard(a, b) {

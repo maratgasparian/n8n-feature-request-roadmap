@@ -37,7 +37,7 @@ const MOCK_FIXTURES = {
    "duration_ms": 8661
   },
   "S09": {
-   "raw": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to set up multi-level conditional approval rules based on amount thresholds\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"нужна многоуровневая маршрутизация согласования — сначала руководитель отдела, потом финдиректор, если сумма > 5000 EUR\",\n  \"catalog_feature_id\": \"F05\"\n}",
+   "raw": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to set up multi-level conditional approval rules based on amount thresholds\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"they need multi-level approval routing — first the department head, then the CFO, if the amount is > 5000 EUR\",\n  \"catalog_feature_id\": \"F05\"\n}",
    "duration_ms": 11476
   },
   "S10": {

@@ -1,4 +1,4 @@
-// 5. Clusters + RICE Scoring — детерминированное слияние в фичи и скоринг кодом (никакого LLM в формуле).
+// 5. Clusters + RICE Scoring — deterministic merge into features and scoring in code (no LLM in the formula).
 const cfg = $("1. Config & Synthetic Dataset").first().json.config;
 const st = $("4. Keyword Cross-check & Grouping Request").first().json;
 const items = st.new_items;
