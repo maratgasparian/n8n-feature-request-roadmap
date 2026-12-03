@@ -1,4 +1,4 @@
-// 6. Verify Narrative Numbers — каждое число в тексте LLM должно совпасть с посчитанными данными, иначе шаблон.
+// 6. Verify Narrative Numbers — every number in the LLM text must match the computed data, otherwise a template.
 const cfg = $("1. Config & Synthetic Dataset").first().json.config;
 const st = $("5. Clusters + RICE Scoring").first().json;
 let raw = null, source = "none", duration_ms = null, http_error = null;

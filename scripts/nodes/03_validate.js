@@ -1,4 +1,4 @@
-// 3. Validate Extraction — детерминированная проверка каждого ответа модели (JSON, схема, enum, цитата дословно из текста).
+// 3. Validate Extraction — deterministic check of each model answer (JSON, schema, enum, quote verbatim from the text).
 const items = $input.all();
 const plan = (() => { try { return $("2. Build Extraction Plan").all(); } catch (e) { return []; } })();
 const byIdSig = Object.fromEntries(SIGNALS.map((s) => [s.id, s]));
@@ -6,7 +6,7 @@ return items.map((it, i) => {
   const input = it.json || {};
   const p = (input.signal_id ? input : (plan[i] && plan[i].json)) || {};
   const s = byIdSig[p.signal_id];
-  if (!s) throw new Error("Не удалось сопоставить ответ модели с сигналом (index " + i + ")");
+  if (!s) throw new Error("Could not match the model answer to a signal (index " + i + ")");
   let raw, duration_ms, http_error = null, usage = null;
   if (p.use_live_llm) {
     const r = parseOllamaHttp(input.http || input);

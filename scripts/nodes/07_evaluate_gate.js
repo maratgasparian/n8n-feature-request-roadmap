@@ -1,4 +1,4 @@
-// 7. Evaluation & Quality Gate — сравнение с ground truth (precision/recall, кластеры, ранжирование vs oracle) и решение.
+// 7. Evaluation & Quality Gate — comparison with ground truth (precision/recall, clusters, ranking vs oracle) and the decision.
 const cfgNode = $("1. Config & Synthetic Dataset").first().json;
 const cfg = cfgNode.config;
 const st = $input.first().json;

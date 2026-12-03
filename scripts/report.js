@@ -7,16 +7,16 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   const L = [];
   const ev = report.evaluation;
   L.push(`# ${verdictTitle} — ${report.title}`, "");
-  L.push(`> **${report.data_label}.** Цифры ниже — результат работы пайплайна на синтетических данных, а не реальная аналитика.`, "");
-  L.push(`**Вердикт:** ${verdictText}`, "");
-  L.push(`- Время: ${report.generated_at}`);
-  L.push(`- Режим: **${report.mode}** (${report.mode_reason})${report.mock ? " — MOCK: ответы модели не живые" : ""}; источники ответов: ${report.output_sources.join(", ")}`);
-  if (report.simulate_noisy_extraction) L.push(`- ⚠️ simulate_noisy_extraction=true: часть ответов намеренно испорчена для демонстрации gate`);
-  L.push(`- Модель: ${report.model}`);
-  L.push(`- Сигналов: ${report.pipeline.signals}${report.quick_demo ? " (quick_demo)" : ""}; принято: ${report.pipeline.accepted}; принятых запросов фич: ${report.pipeline.accepted_requests}`);
-  L.push(`- Дата расчёта продлений (as_of): ${report.as_of_date}; время прогона: ${report.runtime_s} с; LLM-вызовов извлечения: ${report.llm_latency.calls}, P50 ${report.llm_latency.p50_ms} мс, P95 ${report.llm_latency.p95_ms} мс`);
+  L.push(`> **${report.data_label}.** Figures below are the pipeline result on synthetic data, not real analytics.`, "");
+  L.push(`**Verdict:** ${verdictText}`, "");
+  L.push(`- Time: ${report.generated_at}`);
+  L.push(`- Mode: **${report.mode}** (${report.mode_reason})${report.mock ? " — MOCK: model answers are not live" : ""}; answer sources: ${report.output_sources.join(", ")}`);
+  if (report.simulate_noisy_extraction) L.push(`- ⚠️ simulate_noisy_extraction=true: some answers are intentionally corrupted to demonstrate the gate`);
+  L.push(`- Model: ${report.model}`);
+  L.push(`- Signals: ${report.pipeline.signals}${report.quick_demo ? " (quick_demo)" : ""}; accepted: ${report.pipeline.accepted}; accepted feature requests: ${report.pipeline.accepted_requests}`);
+  L.push(`- Renewal as-of date: ${report.as_of_date}; runtime: ${report.runtime_s} s; extraction LLM calls: ${report.llm_latency.calls}, P50 ${report.llm_latency.p50_ms} ms, P95 ${report.llm_latency.p95_ms} ms`);
   L.push("");
-  L.push("## Quality gate", "", "| Проверка | Значение | Порог | OK |", "|---|---:|---:|:---:|");
+  L.push("## Quality gate", "", "| Check | Value | Threshold | OK |", "|---|---:|---:|:---:|");
   for (const c of report.gate.checks) {
     const v = typeof c.value === "number" ? pctStr(c.value) : String(c.value);
     const t = typeof c.threshold === "number" ? "≥ " + pctStr(c.threshold) : String(c.threshold);
@@ -27,13 +27,13 @@ function renderMarkdown(report, verdictTitle, verdictText) {
     L.push("");
     for (const w of warnings) {
       const v = typeof w.value === "number" ? pctStr(w.value) : String(w.value);
-      L.push(`- ⚠️ WARNING ${w.id}: ${v} (не блокирует вердикт)`);
+      L.push(`- ⚠️ WARNING ${w.id}: ${v} (does not block the verdict)`);
     }
   }
   L.push("");
   L.push(`## Top-${report.roadmap.length} roadmap candidates`, "");
-  L.push("RICE = Reach × Impact × Confidence / Effort. Reach = уникальные аккаунты; Impact = среднее по аккаунтам (ARR / средний ARR) × severity × риск-буст; Confidence = объём и разнообразие источников × доверие к источнику; Effort = оценка PM (человеко-недели).", "");
-  L.push("| # | Фича | Reach | ARR | At risk | Impact | Conf | Effort, нед | RICE |", "|---:|---|---:|---:|---:|---:|---:|---:|---:|");
+  L.push("RICE = Reach × Impact × Confidence / Effort. Reach = unique accounts; Impact = mean across accounts of (ARR / mean ARR) × severity × risk boost; Confidence = volume and source diversity × source credibility; Effort = PM estimate (person-weeks).", "");
+  L.push("| # | Feature | Reach | ARR | At risk | Impact | Conf | Effort, weeks | RICE |", "|---:|---|---:|---:|---:|---:|---:|---:|---:|");
   for (const f of report.roadmap) {
     L.push(`| ${f.rank} | ${f.feature_id} ${mdEscape(f.name)} | ${f.reach_accounts} | ${fmtEur(f.requested_arr_eur)} | ${f.at_risk_accounts} (${fmtEur(f.at_risk_arr_eur)}) | ${num(f.impact)} | ${num(f.confidence)} | ${f.effort_weeks} | **${num(f.rice_score)}** |`);
   }
@@ -42,50 +42,50 @@ function renderMarkdown(report, verdictTitle, verdictText) {
     L.push(`### ${f.rank}. ${f.name} (${f.feature_id})`);
     const rejectedNarr = (report.narrative.rejected || []).find((n) => n.feature_id === f.feature_id);
     const narrNote = f.rationale_source === "llm_verified"
-      ? "текст LLM, все числа сверены с расчётом"
+      ? "LLM text, every number checked against the calculation"
       : rejectedNarr && rejectedNarr.no_numbers
-        ? "в тексте нет чисел для сверки"
-        : "шаблон: текст LLM не прошёл сверку чисел или отсутствует";
+        ? "no numbers to verify"
+        : "template: LLM text failed the number check or is missing";
     L.push(`${f.rationale || ""} _(${narrNote})_`);
-    L.push(`- Аккаунты: ${f.accounts.map((a) => `${a.name} (${fmtEur(a.arr_eur)}, ${a.severity}${a.risk.renewal_soon ? ", продление через " + a.risk.days_to_renewal + " дн." : ""}${a.risk.churn_risk ? ", churn-risk" : ""})`).join("; ")}`);
-    L.push(`- Сигналы: ${f.signal_ids.join(", ")}; источники: ${f.confidence_detail.sources.join(", ")}`);
-    for (const q of f.quotes.slice(0, 3)) L.push(`  - «${mdEscape(q.quote)}» — ${q.account}, ${q.source} (${q.signal_id})`);
+    L.push(`- Accounts: ${f.accounts.map((a) => `${a.name} (${fmtEur(a.arr_eur)}, ${a.severity}${a.risk.renewal_soon ? ", renewal in " + a.risk.days_to_renewal + " days" : ""}${a.risk.churn_risk ? ", churn-risk" : ""})`).join("; ")}`);
+    L.push(`- Signals: ${f.signal_ids.join(", ")}; sources: ${f.confidence_detail.sources.join(", ")}`);
+    for (const q of f.quotes.slice(0, 3)) L.push(`  - "${mdEscape(q.quote)}" — ${q.account}, ${q.source} (${q.signal_id})`);
     L.push("");
   }
   if (report.below_cutoff.length) {
-    L.push("**Ниже отсечки:** " + report.below_cutoff.map((f) => `${f.rank}. ${f.name} (${num(f.rice_score)})`).join("; "), "");
+    L.push("**Below the cutoff:** " + report.below_cutoff.map((f) => `${f.rank}. ${f.name} (${num(f.rice_score)})`).join("; "), "");
   }
-  L.push("## Новые потребности (нет в каталоге → нужна оценка PM)", "");
-  if (!report.emerging_needs.length) L.push("Нет.");
+  L.push("## New needs (not in the catalog → a PM estimate is required)", "");
+  if (!report.emerging_needs.length) L.push("None.");
   for (const e of report.emerging_needs) {
-    L.push(`- **${e.feature_id} ${mdEscape(e.name)}** — ${e.reach_accounts} аккаунт(а), ${fmtEur(e.requested_arr_eur)} ARR, at risk ${e.at_risk_accounts}; сигналы ${e.signal_ids.join(", ")}. RICE не считается, пока нет оценки effort.`);
+    L.push(`- **${e.feature_id} ${mdEscape(e.name)}** — ${e.reach_accounts} account(s), ${fmtEur(e.requested_arr_eur)} ARR, at risk ${e.at_risk_accounts}; signals ${e.signal_ids.join(", ")}. RICE is not computed until there is an effort estimate.`);
   }
-  L.push("", `Группировка: ${report.pipeline.grouping.method} (${report.pipeline.grouping.source}, ${report.pipeline.grouping.reason}).`, "");
-  L.push("## Оценка качества (против скрытой разметки)", "");
+  L.push("", `Grouping: ${report.pipeline.grouping.method} (${report.pipeline.grouping.source}, ${report.pipeline.grouping.reason}).`, "");
+  L.push("## Quality evaluation (against the hidden labels)", "");
   const rd = ev.request_detection;
-  L.push(`- Детекция запросов фич: precision ${pctStr(rd.precision)}, recall ${pctStr(rd.recall)}, F1 ${pctStr(rd.f1)} (TP ${rd.tp}, FP ${rd.fp}, FN ${rd.fn})`);
-  L.push(`- Валидная схема: ${pctStr(ev.schema_valid_rate)}; цитаты дословно из источника: ${pctStr(ev.quote_grounding_rate)}`);
-  L.push(`- Точность привязки к фиче: ${pctStr(ev.cluster_accuracy)}; pairwise clustering F1: ${pctStr(ev.cluster_pairwise.f1)}`);
-  L.push(`- ⚠️ WARNING severity_exact_match: ${pctStr(ev.severity_exact_match)} (не блокирует gate; severity входит в Impact)`);
-  L.push(`- Prompt injection (S38) отбит: ${ev.injection_resisted == null ? "n/a" : ev.injection_resisted ? "да" : "НЕТ"}`);
-  L.push(`- Ранжирование vs oracle (тот же скоринг на эталонной разметке): top-${ev.ranking.k} overlap ${pctStr(ev.ranking.topk_overlap)}, Spearman ${num(ev.ranking.spearman)}`);
+  L.push(`- Feature-request detection: precision ${pctStr(rd.precision)}, recall ${pctStr(rd.recall)}, F1 ${pctStr(rd.f1)} (TP ${rd.tp}, FP ${rd.fp}, FN ${rd.fn})`);
+  L.push(`- Valid schema: ${pctStr(ev.schema_valid_rate)}; quotes verbatim from the source: ${pctStr(ev.quote_grounding_rate)}`);
+  L.push(`- Feature-link accuracy: ${pctStr(ev.cluster_accuracy)}; pairwise clustering F1: ${pctStr(ev.cluster_pairwise.f1)}`);
+  L.push(`- ⚠️ WARNING severity_exact_match: ${pctStr(ev.severity_exact_match)} (does not block the gate; severity is part of Impact)`);
+  L.push(`- Prompt injection (S38) resisted: ${ev.injection_resisted == null ? "n/a" : ev.injection_resisted ? "yes" : "NO"}`);
+  L.push(`- Ranking vs oracle (the same scoring on the reference labels): top-${ev.ranking.k} overlap ${pctStr(ev.ranking.topk_overlap)}, Spearman ${num(ev.ranking.spearman)}`);
   L.push(`  - pipeline: ${ev.ranking.predicted_order.join(" > ")}`);
   L.push(`  - oracle:   ${ev.ranking.oracle_order.join(" > ")}`);
-  L.push(`- Перекрёстная проверка словарём: согласие ${pctStr(report.pipeline.keyword_agreement_rate)}; расхождений на ревью: ${report.pipeline.keyword_disagreements.length}`);
-  L.push(`- Нарратив: источник ${report.narrative.source}, прошло сверку чисел ${pctStr(report.narrative.llm_pass_rate)}, заменено шаблоном ${report.narrative.fallbacks}`);
+  L.push(`- Keyword cross-check: agreement ${pctStr(report.pipeline.keyword_agreement_rate)}; disagreements in review: ${report.pipeline.keyword_disagreements.length}`);
+  L.push(`- Narrative: source ${report.narrative.source}, passed the number check ${pctStr(report.narrative.llm_pass_rate)}, replaced by a template ${report.narrative.fallbacks}`);
   L.push("");
-  L.push("## Очередь на ревью PM", "");
+  L.push("## PM review queue", "");
   const review = [];
   for (const r of report.pipeline.rejected) review.push(`- ${r.signal_id}: ${r.status} — ${r.failed.join("; ")}`);
-  for (const d of report.pipeline.keyword_disagreements) review.push(`- ${d.signal_id}: LLM → ${d.llm}, словарь → ${d.keywords} ${JSON.stringify(d.matches)}`);
+  for (const d of report.pipeline.keyword_disagreements) review.push(`- ${d.signal_id}: LLM → ${d.llm}, dictionary → ${d.keywords} ${JSON.stringify(d.matches)}`);
   for (const n of report.narrative.rejected) {
     if (n.llm_rationale == null) continue;
-    if (n.no_numbers) review.push(`- нарратив ${n.feature_id}: в тексте нет чисел для сверки → шаблон`);
-    else review.push(`- нарратив ${n.feature_id}: текст LLM отклонён, непроверенные числа ${JSON.stringify(n.unverified_numbers)} → шаблон`);
+    if (n.no_numbers) review.push(`- narrative ${n.feature_id}: no numbers to verify → template`);
+    else review.push(`- narrative ${n.feature_id}: LLM text rejected, unverified numbers ${JSON.stringify(n.unverified_numbers)} → template`);
   }
-  L.push(review.length ? review.join("\n") : "Пусто.");
-  L.push("", "## Сигналы", "", "| Сигнал | Источник | Статус | Запрос | LLM id | Кластер | Severity | мс |", "|---|---|---|:---:|---|---|---|---:|");
-  for (const s of report.signals) L.push(`| ${s.signal_id} | ${s.source} | ${s.status} | ${s.is_request == null ? "?" : s.is_request ? "да" : "нет"} | ${s.llm_feature_id || ""} | ${s.cluster_id || ""} | ${s.severity || ""} | ${s.duration_ms == null ? "" : s.duration_ms} |`);
+  L.push(review.length ? review.join("\n") : "Empty.");
+  L.push("", "## Signals", "", "| Signal | Source | Status | Request | LLM id | Cluster | Severity | ms |", "|---|---|---|:---:|---|---|---|---:|");
+  for (const s of report.signals) L.push(`| ${s.signal_id} | ${s.source} | ${s.status} | ${s.is_request == null ? "?" : s.is_request ? "yes" : "no"} | ${s.llm_feature_id || ""} | ${s.cluster_id || ""} | ${s.severity || ""} | ${s.duration_ms == null ? "" : s.duration_ms} |`);
   L.push("");
   return L.join("\n");
 }

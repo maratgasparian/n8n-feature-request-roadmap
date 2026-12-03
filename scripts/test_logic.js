@@ -21,7 +21,7 @@ assert(!L.extractJson("not json").ok, "invalid json rejected");
 assert(L.quoteGrounded("log in through Okta", sig.S01.text), "verbatim quote grounded");
 assert(L.quoteGrounded("  LOG IN  through okta. ", sig.S01.text), "case/whitespace/trailing dot tolerant");
 assert(!L.quoteGrounded("log in via Okta", sig.S01.text), "paraphrase is NOT grounded");
-assert(L.quoteGrounded("многоуровневая маршрутизация согласования", sig.S09.text), "cyrillic quote grounded");
+assert(L.quoteGrounded("multi-level approval routing", sig.S09.text), "S09 quote grounded");
 assert(L.quoteGrounded("did you get my invoice?", sig.S31.text), "quote with apostrophes");
 
 // --- validation
@@ -138,7 +138,7 @@ const numberlessMd = L.renderMarkdown({
   gate: { checks: [], failed: ["narrative_numbers_verified"] },
   signals: [],
 }, "NEEDS PM REVIEW", "narrative");
-assert(numberlessMd.includes("нет чисел для сверки"), "numberless rationale is reported as no numbers to verify");
+assert(numberlessMd.includes("no numbers to verify"), "numberless rationale is reported as no numbers to verify");
 assert(L.fmtEur(0) === "€0", "fmtEur(0) stays €0, not €0k");
 const narrRec = L.MOCK_FIXTURES.narrative[0];
 const narrFacts = narrRec.facts.map((f) => ({ ...f, at_risk_arr: f.at_risk_arr === "€0k" ? L.fmtEur(0) : f.at_risk_arr }));
@@ -218,7 +218,7 @@ assert(reviewIds.includes("S10") && reviewIds.includes("S11"), "dictionary disag
 const scoredIds = noisy.report.roadmap.flatMap((f) => f.signal_ids).concat(noisy.report.emerging_needs.flatMap((e) => e.signal_ids));
 for (const id of reviewIds) assert(!scoredIds.includes(id), id + " needs_review is excluded from RICE");
 const noisyMd = L.renderMarkdown(noisy.report, "NEEDS PM REVIEW", "noisy");
-assert(noisyMd.includes("S10") && noisyMd.includes("Очередь на ревью PM"), "PM review queue lists dictionary disagreements");
+assert(noisyMd.includes("S10") && noisyMd.includes("PM review queue"), "PM review queue lists dictionary disagreements");
 const quick = sim(["--quick"]);
 assert(quick.report.pipeline.signals === L.QUICK_DEMO_IDS.length, "quick demo uses subset");
 console.log(`ALL TESTS PASSED (${passed} assertions)`);

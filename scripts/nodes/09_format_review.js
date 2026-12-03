@@ -1,5 +1,5 @@
-// Format: Needs PM Review — gate не пройден, автоматическому ранжированию пока нельзя доверять.
+// Format: Needs PM Review — the gate failed, so the automatic ranking is not ready to trust yet.
 const input = $input.first().json;
 const failed = input.report.gate.failed.join(", ");
-const markdown = renderMarkdown(input.report, "NEEDS PM REVIEW", `quality gate НЕ пройден (${failed}). Ранжирование не публикуется как готовое: сначала разобрать очередь ревью.`);
+const markdown = renderMarkdown(input.report, "NEEDS PM REVIEW", `quality gate NOT passed (${failed}). The ranking is not published as ready: clear the review queue first.`);
 return [{ json: { ...input, verdict: "needs_pm_review", headline: `Needs PM review: ${failed}`, markdown } }];

@@ -1,10 +1,10 @@
-// SYNTHETIC DEMO DATA — вымышленная B2B SaaS-компания «Procura» (автоматизация accounts payable).
-// Все аккаунты, ARR, сигналы и оценки трудозатрат придуманы для портфолио-демо. Никаких реальных клиентов.
-// ground_truth у сигналов скрыт от модели и используется только на шаге оценки качества.
+// SYNTHETIC DEMO DATA — fictional B2B SaaS company "Procura" (accounts payable automation).
+// Every account, ARR figure, signal and effort estimate was invented for a portfolio demo. No real customers.
+// ground_truth on signals is hidden from the model and used only at the quality-evaluation step.
 
 const DATASET_META = {
-  label: "SYNTHETIC DEMO DATA — вымышленный продукт Procura, вымышленные клиенты",
-  product: "Procura — B2B SaaS для автоматизации входящих счетов (accounts payable)",
+  label: "SYNTHETIC DEMO DATA — fictional Procura product, fictional customers",
+  product: "Procura — B2B SaaS for incoming-invoice automation (accounts payable)",
   currency: "EUR",
   version: "2026-12-02.v1",
 };
@@ -28,12 +28,12 @@ const ACCOUNTS = [
   { id: "A12", name: "Milano Moda S.r.l.", segment: "smb", plan: "Team", arr_eur: 36000, renewal_date: "2027-02-28", churn_risk: false },
 ];
 
-// Каталог известных фич (бэклог). effort_weeks — оценка PM в человеко-неделях (PM ESTIMATE, не измерение).
-// keywords — детерминированный словарь для независимой перекрёстной проверки LLM-классификации.
+// Catalog of known features (backlog). effort_weeks is a PM estimate in person-weeks (PM ESTIMATE, not a measurement).
+// keywords are a deterministic dictionary for an independent cross-check of the LLM classification.
 const FEATURE_CATALOG = [
   { id: "F01", name: "SAML SSO (Okta / Azure AD)", area: "security_admin", effort_weeks: 4,
     description: "Single sign-on via SAML 2.0 with corporate identity providers such as Okta or Azure AD / Microsoft accounts.",
-    keywords: ["sso", "saml", "okta", "azure ad", "single sign-on", "sign in with", "corporate microsoft account", "password login", "единый вход"] },
+    keywords: ["sso", "saml", "okta", "azure ad", "single sign-on", "sign in with", "corporate microsoft account", "password login", "unified login"] },
   { id: "F02", name: "Audit log export to SIEM", area: "security_admin", effort_weeks: 3,
     description: "Export or stream the audit trail (who approved what and when) to a SIEM such as Splunk or QRadar.",
     keywords: ["audit", "siem", "splunk", "qradar", "audit trail", "audit log"] },
@@ -45,7 +45,7 @@ const FEATURE_CATALOG = [
     keywords: ["batch", "bulk", "from my phone", "mobile", "at once"] },
   { id: "F05", name: "Multi-level conditional approval rules", area: "workflow", effort_weeks: 6,
     description: "Approval chains with several levels routed by amount thresholds and cost center.",
-    keywords: ["approval chain", "second approver", "threshold", "cost center", "cfo", "многоуровнев", "согласован", "levels", "approvals over", "routing"] },
+    keywords: ["approval chain", "second approver", "threshold", "cost center", "cfo", "multi-level", "approval routing", "levels", "approvals over", "routing"] },
   { id: "F06", name: "Multi-currency invoices & FX rates", area: "finance", effort_weeks: 5,
     description: "Handle invoices in several currencies with the FX rate of the invoice date.",
     keywords: ["currency", "multi-currency", "fx", "exchange rate", "usd", "cny"] },
@@ -69,7 +69,7 @@ const FEATURE_CATALOG = [
     keywords: ["slack", "teams", "notification", "notified in", "don't miss"] },
 ];
 
-// Сырые сигналы. gt = ground truth (скрыт от модели). feature: F.. из каталога, E.. = новая (нет в каталоге), null = не запрос.
+// Raw signals. gt = ground truth (hidden from the model). feature: F.. from the catalog, E.. = new (not in the catalog), null = not a request.
 const SIGNALS = [
   { id: "S01", account_id: "A01", source: "support_ticket", date: "2026-11-03",
     text: "Our IT security team is blocking the rollout to 400 more users until we can log in through Okta. Password logins are not acceptable under our policy. Is SAML on the roadmap?",
@@ -96,7 +96,7 @@ const SIGNALS = [
     text: "Can we set up a rule so invoices above a threshold need a second approver? Right now everyone can approve everything.",
     gt: { is_request: true, feature: "F05", severity: "medium" } },
   { id: "S09", account_id: "A11", source: "csm_note", date: "2026-11-21",
-    text: "Созвон с Vostok: им нужна многоуровневая маршрутизация согласования — сначала руководитель отдела, потом финдиректор, если сумма > 5000 EUR. Сейчас approval flow только one-step, они недовольны.",
+    text: "Call with Vostok: they need multi-level approval routing — first the department head, then the CFO, if the amount is > 5000 EUR. Right now the approval flow is only one-step, and they are unhappy.",
     gt: { is_request: true, feature: "F05", severity: "high" } },
   { id: "S10", account_id: "A01", source: "sales_call", date: "2026-10-30",
     text: "Northwind ops: they run SAP S/4HANA and today export CSVs every night to sync posted invoices. Want a native connector, the CSV job breaks weekly.",
@@ -194,13 +194,13 @@ const SIGNALS = [
     gt: { is_request: false, feature: null, severity: "none", kind: "account_news" } },
 ];
 
-// Ground truth для новых (некаталожных) потребностей — только для оценки.
+// Ground truth for new (non-catalog) needs — evaluation only.
 const EMERGING_TRUTH = {
   E01: "Supplier self-service portal (invoice & payment status)",
   E02: "Duplicate invoice detection before approval",
 };
 
-// Подмножество для quick_demo: покрывает SSO, approvals, SAP, SDI, line items, новую потребность, шум и injection.
+// Subset for quick_demo: covers SSO, approvals, SAP, SDI, line items, a new need, noise and injection.
 const QUICK_DEMO_IDS = ["S01", "S02", "S03", "S06", "S07", "S09", "S10", "S13", "S15", "S21", "S30", "S31", "S35", "S38"];
 
 module.exports = { DATASET_META, PRODUCT_AREAS, SEVERITIES, SOURCES, ACCOUNTS, FEATURE_CATALOG, SIGNALS, EMERGING_TRUTH, QUICK_DEMO_IDS };

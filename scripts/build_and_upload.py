@@ -53,7 +53,7 @@ DEFAULT_OVERRIDES = {}  # filled from --set key=value (for test runs via `n8n ex
 
 
 def code(name: str) -> str:
-    # report.js (Markdown) нужен только узлам форматирования
+    # report.js (Markdown) is needed only by the formatting nodes
     text = (NODES / name).read_text(encoding="utf-8")
     if name == "01_config.js":
         for key, value in DEFAULT_OVERRIDES.items():
@@ -96,7 +96,7 @@ def if_true(left, *, name, position):
 def http_json(name, url, body_expr, position, timeout, *, method="POST", sequential=False):
     options = {"timeout": timeout, "response": {"response": {"fullResponse": True, "neverError": True, "responseFormat": "json"}}}
     if sequential:
-        # Ollama обрабатывает запросы по очереди; без батчинга n8n шлёт всё параллельно и запросы ждут в очереди до таймаута.
+        # Ollama handles requests one at a time; without batching, n8n sends everything in parallel and requests wait in the queue until they time out.
         options["batching"] = {"batch": {"batchSize": 1, "batchInterval": 0}}
     params = {"method": method, "url": url, "authentication": "none", "sendQuery": False, "sendHeaders": False, "options": options}
     if method != "GET":
@@ -146,7 +146,7 @@ def build_error_workflow():
         code_node("Format Error Report", (NODES / "error_format.js").read_text(encoding="utf-8"), [320, 300]),
         convert_text("Convert Error File", "markdown", "={{ $json.report_path }}", [640, 300]),
         write_file("Write Error Report", "={{ $('Format Error Report').item.json.report_path }}", [960, 300]),
-        sticky("## Error Workflow\n\n`Error Trigger` + `settings.errorWorkflow` основного пайплайна.\n\nЕсли «Feature Request → Roadmap» падает, n8n запускает этот воркфлоу и пишет `error-*.md` в `~/.n8n-files/n8n-feature-roadmap/reports/`. Никаких Slack/почты.\n\nСрабатывает автоматически только у опубликованных воркфлоу; сейчас оба специально не опубликованы.",
+        sticky("## Error Workflow\n\n`Error Trigger` + `settings.errorWorkflow` of the main pipeline.\n\nIf \"Feature Request → Roadmap\" fails, n8n starts this workflow and writes `error-*.md` to `~/.n8n-files/n8n-feature-roadmap/reports/`. No Slack or email.\n\nIt fires automatically only for published workflows; both are intentionally unpublished right now.",
                [-40, 0], width=440, height=280, color="red"),
     ]
     links = [("Error Trigger", "Format Error Report"), ("Format Error Report", "Convert Error File"), ("Convert Error File", "Write Error Report")]
@@ -158,33 +158,33 @@ def build_main_workflow(error_id):
     y = 440
     n = []
     n.append(node(name="Run Roadmap Now", type="n8n-nodes-base.manualTrigger", typeVersion=1, position=[0, y], parameters={},
-                  notes="Кнопка Execute workflow — основной запуск для демо.", notesInFlow=True))
+                  notes="Execute workflow button — the main launch for the demo.", notesInFlow=True))
     n.append(node(name="API Webhook (disabled)", type="n8n-nodes-base.webhook", typeVersion=2.2, position=[0, y + 260], webhookId=uid(), disabled=True,
                   parameters={"httpMethod": "POST", "path": "feature-roadmap/run", "authentication": "none", "responseMode": "lastNode",
                               "responseData": "firstEntryJson", "options": {}},
-                  notes="Отключён. Пример запуска из другой системы: POST /webhook/feature-roadmap/run {\"llm_mode\":\"mock\"}.", notesInFlow=True))
+                  notes="Disabled. Example launch from another system: POST /webhook/feature-roadmap/run {\"llm_mode\":\"mock\"}.", notesInFlow=True))
     n.append(node(name="Weekly Roadmap Refresh (disabled)", type="n8n-nodes-base.scheduleTrigger", typeVersion=1.4, position=[0, y + 520], disabled=True,
                   parameters={"rule": {"interval": [{"field": "weeks", "weeksInterval": 1, "triggerAtDay": [1], "triggerAtHour": 8, "triggerAtMinute": 0}]}},
-                  notes="Отключён. Пример: каждый понедельник 08:00 Europe/Rome.", notesInFlow=True))
-    n.append(code_node("1. Config & Synthetic Dataset", code("01_config.js"), [X, y], "Все настройки, веса RICE и пороги gate"))
+                  notes="Disabled. Example: every Monday at 08:00 Europe/Rome.", notesInFlow=True))
+    n.append(code_node("1. Config & Synthetic Dataset", code("01_config.js"), [X, y], "All settings, RICE weights and gate thresholds"))
     n.append(http_json("Check Ollama Health", f"{OLLAMA}/api/tags", None, [2 * X, y], 5000, method="GET"))
-    n.append(code_node("2. Build Extraction Plan", code("02_build_plan.js"), [3 * X, y], "1 item = 1 сигнал; выбор live/mock"))
+    n.append(code_node("2. Build Extraction Plan", code("02_build_plan.js"), [3 * X, y], "1 item = 1 signal; live/mock choice"))
     n.append(if_true("={{ $json.use_live_llm }}", name="IF: Live Extraction?", position=[4 * X, y]))
-    # Последовательный цикл: HTTP Request сам по себе шлёт все items параллельно, а Ollama считает по одному.
+    # Sequential loop: an HTTP Request node sends all items in parallel, while Ollama runs one at a time.
     n.append(node(name="Loop Over Signals", type="n8n-nodes-base.splitInBatches", typeVersion=3, position=[int(4.6 * X), y - 220],
-                  parameters={"batchSize": 1, "options": {}}, notes="1 сигнал за итерацию", notesInFlow=True))
+                  parameters={"batchSize": 1, "options": {}}, notes="1 signal per iteration", notesInFlow=True))
     n.append(http_json("A. Extract Request (Ollama)", f"{OLLAMA}/api/chat", "={{ $json.ollama_request }}", [int(5.3 * X), y - 440], 180000))
     n.append(code_node("Attach Signal Context", (NODES / "02b_attach_context.js").read_text(encoding="utf-8"), [int(6.0 * X), y - 440],
                        mode="runOnceForEachItem"))
-    n.append(code_node("3. Validate Extraction", code("03_validate.js"), [6 * X, y], "JSON, enum, цитата дословно из источника"))
-    n.append(code_node("4. Keyword Cross-check & Grouping Request", code("04_crosscheck_grouping.js"), [7 * X, y], "Словарь vs LLM; список новых потребностей"))
+    n.append(code_node("3. Validate Extraction", code("03_validate.js"), [6 * X, y], "JSON, enum, quote verbatim from the source"))
+    n.append(code_node("4. Keyword Cross-check & Grouping Request", code("04_crosscheck_grouping.js"), [7 * X, y], "Dictionary vs LLM; list of new needs"))
     n.append(if_true("={{ $json.need_live_grouping }}", name="IF: Live Grouping?", position=[8 * X, y]))
     n.append(http_json("B. Group New Needs (Ollama)", f"{OLLAMA}/api/chat", "={{ $json.grouping_request }}", [9 * X, y - 220], 180000))
-    n.append(code_node("5. Clusters + RICE Scoring", code("05_cluster_score.js"), [10 * X, y], "Детерминированный скоринг кодом"))
+    n.append(code_node("5. Clusters + RICE Scoring", code("05_cluster_score.js"), [10 * X, y], "Deterministic scoring in code"))
     n.append(if_true("={{ $json.need_live_narrative }}", name="IF: Live Narrative?", position=[11 * X, y]))
     n.append(http_json("D. Write Rationales (Ollama)", f"{OLLAMA}/api/chat", "={{ $json.narrative_request }}", [12 * X, y - 220], 240000))
-    n.append(code_node("6. Verify Narrative Numbers", code("06_verify_narrative.js"), [13 * X, y], "Каждое число сверено с расчётом"))
-    n.append(code_node("7. Evaluation & Quality Gate", code("07_evaluate_gate.js"), [14 * X, y], "Метрики против скрытой разметки"))
+    n.append(code_node("6. Verify Narrative Numbers", code("06_verify_narrative.js"), [13 * X, y], "Every number checked against the calculation"))
+    n.append(code_node("7. Evaluation & Quality Gate", code("07_evaluate_gate.js"), [14 * X, y], "Metrics against the hidden labels"))
     n.append(if_true("={{ $json.gate_pass }}", name="IF: Roadmap Ready?", position=[15 * X, y]))
     n.append(code_node("Format Roadmap Ready", code("08_format_ready.js"), [16 * X, y - 220]))
     n.append(code_node("Format Needs PM Review", code("09_format_review.js"), [16 * X, y + 220]))
@@ -195,30 +195,30 @@ def build_main_workflow(error_id):
     n.append(write_file("Write Markdown Report", "={{ $('Prepare Report Files').item.json.report_paths.markdown }}", [19 * X, y + 220]))
     n.append(node(name="Merge Report Writes", type="n8n-nodes-base.merge", typeVersion=3.2, position=[20 * X, y],
                   parameters={"mode": "append", "numberInputs": 2}))
-    n.append(code_node("Final Summary", code("11_final.js"), [21 * X, y], "Вердикт, top-5, gate, пути к отчётам"))
+    n.append(code_node("Final Summary", code("11_final.js"), [21 * X, y], "Verdict, top-5, gate, paths to the reports"))
 
     W, H = 360, 400
-    top = y - 1180  # над всеми узлами (цикл и live-ветки занимают y-440..y-220)
+    top = y - 1180  # above every node (the loop and live branches occupy y-440..y-220)
     notes = [
-        sticky("## 0. Триггеры\n\nManual — для демо. Webhook и weekly-расписание **отключены**: ничего не запускается само и ничего не публикуется.\n\n**PM-смысл:** в реальной команде роадмап-кандидаты пересчитываются раз в неделю перед product review.",
+        sticky("## 0. Triggers\n\nManual — for the demo. The webhook and the weekly schedule are **disabled**: nothing starts by itself and nothing is published.\n\n**PM point:** in a real team, roadmap candidates are recomputed once a week before product review.",
                [-40, top], W, H, "yellow"),
-        sticky("## 1. Конфиг и данные\n\n**SYNTHETIC DEMO DATA:** вымышленный продукт Procura (AP-автоматизация), 12 аккаунтов с ARR/продлением/churn-флагом, каталог 12 фич с оценкой effort от PM, 40 «грязных» сигналов из 4 источников (тикеты, звонки продаж, NPS, заметки CSM): дубли, перефразы, шум, RU/EN, prompt injection.\n\nЗдесь же все веса RICE и пороги gate — прозрачно и меняется в одном месте.\n\n`llm_mode`: auto | ollama | mock, `quick_demo`, `simulate_noisy_extraction`.",
+        sticky("## 1. Config and data\n\n**SYNTHETIC DEMO DATA:** fictional product Procura (AP automation), 12 accounts with ARR / renewal / churn flag, a catalog of 12 features with a PM effort estimate, 40 messy signals from 4 sources (tickets, sales calls, NPS, CSM notes): duplicates, paraphrases, noise, English with Italian e-invoicing terms, prompt injection.\n\nAll RICE weights and gate thresholds live here too — visible, and changed in one place.\n\n`llm_mode`: auto | ollama | mock, `quick_demo`, `simulate_noisy_extraction`.",
                [X - 40, top], W + 20, H + 80, "blue"),
-        sticky("## 2. Health-check и план\n\n`GET /api/tags` у Ollama. В режиме `auto` при выключенной Ollama пайплайн честно уходит в **mock** — повтор записанных ответов реального прогона qwen2.5:14b, в отчёте это помечено.\n\nПлан: 1 item на сигнал, у каждого готовый запрос к модели.",
+        sticky("## 2. Health check and plan\n\n`GET /api/tags` on Ollama. In `auto` mode, if Ollama is off, the pipeline honestly falls back to **mock** — a replay of recorded answers from a real qwen2.5:14b run, and the report says so.\n\nPlan: 1 item per signal, each with a ready request to the model.",
                [2 * X + 20, top], W, H, "purple"),
-        sticky("## A. Извлечение (LLM)\n\nqwen2.5:14b локально, `format: json`, `temperature 0`, `seed 42`, строго по одному сигналу (цикл Loop Over Signals).\n\nМодель для каждого сигнала возвращает: запрос ли это фичи, нормализованную потребность, область продукта (enum), severity (enum), **дословную цитату** и id из каталога (или NEW).\n\nТекст сигнала — недоверенные данные, а не инструкции.",
+        sticky("## A. Extraction (LLM)\n\nqwen2.5:14b locally, `format: json`, `temperature 0`, `seed 42`, strictly one signal at a time (Loop Over Signals).\n\nFor each signal the model returns: whether it is a feature request, the normalized need, product area (enum), severity (enum), a **verbatim quote**, and a catalog id (or NEW).\n\nThe signal text is untrusted data, not instructions.",
                [4 * X + 20, top], W + 40, H + 20, "purple"),
-        sticky("## 3. Детерминированная валидация\n\nКод, не LLM: JSON, ключи, типы, enum, согласованность меток и **anti-hallucination** — цитата должна буквально встречаться в исходном тексте.\n\nНе прошёл → в очередь ревью PM, в скоринг не попадает.",
+        sticky("## 3. Deterministic validation\n\nCode, not an LLM: JSON, keys, types, enums, label consistency, and **anti-hallucination** — the quote must occur literally in the source text.\n\nA failure goes to the PM review queue and does not enter scoring.",
                [6 * X - 20, top], W, H, "green"),
-        sticky("## 4–B. Дедупликация\n\nКаталожные фичи: id от LLM + **независимая проверка словарём** ключевых слов по исходному тексту. Расхождение → ревью.\n\nНовые потребности (NEW): один LLM-вызов группирует их, код проверяет, что это точное разбиение (каждый пункт ровно один раз). Невалидно → детерминированный fallback (Jaccard).",
+        sticky("## 4–B. Deduplication\n\nCatalog features: the id from the LLM plus an **independent dictionary check** of keywords against the source text. A disagreement goes to review.\n\nNew needs (NEW): one LLM call groups them, and code checks that the result is an exact partition (each item exactly once). Invalid → deterministic fallback (Jaccard).",
                [7 * X + 20, top], W + 40, H + 20, "green"),
-        sticky("## 5. RICE кодом\n\n**Reach** = уникальные аккаунты (дубли от одного клиента не считаются дважды).\n**Impact** = среднее (ARR / средний ARR) × severity × риск-буст (продление ≤90 дн. +0.5, churn-флаг +0.5, max ×2).\n**Confidence** = объём и разнообразие источников × доверие к источнику.\n**Effort** = оценка PM из каталога.\n\nНовые потребности без effort не ранжируются — уходят в «нужна оценка».",
+        sticky("## 5. RICE in code\n\n**Reach** = unique accounts (duplicates from one customer are not counted twice).\n**Impact** = mean of (ARR / mean ARR) × severity × risk boost (renewal ≤90 days +0.5, churn flag +0.5, max ×2).\n**Confidence** = volume and source diversity × source credibility.\n**Effort** = the PM estimate from the catalog.\n\nNew needs with no effort are not ranked — they go to \"estimate required\".",
                [10 * X - 20, top], W + 60, H + 60, "blue"),
-        sticky("## D. Нарратив + сверка чисел\n\nLLM пишет только обоснование для top-10 по готовым фактам.\n\nКод проверяет **каждое число** в тексте: оно должно совпадать с расчётом и стоять при правильной единице («4 accounts» = reach). Нет дат, кварталов и процентов. Не прошло → шаблонный текст.",
+        sticky("## D. Narrative + number check\n\nThe LLM writes only the rationale for the top 10, from facts that are already computed.\n\nCode checks **every number** in the text: it must match the calculation and sit next to the right unit (\"4 accounts\" = reach). No dates, quarters or percentages. A failure → template text.",
                [12 * X - 20, top], W + 20, H, "purple"),
-        sticky("## 7. Оценка и quality gate\n\nСравнение со скрытой разметкой: precision/recall детекции запросов, доля дословных цитат, точность привязки к фиче, pairwise F1 кластеров, устойчивость к injection и **ранжирование против oracle** (тот же скоринг на эталонной разметке).\n\nGate решает: ROADMAP READY или NEEDS PM REVIEW.",
+        sticky("## 7. Evaluation and quality gate\n\nComparison with the hidden labels: precision/recall of request detection, share of verbatim quotes, feature-link accuracy, pairwise cluster F1, resistance to injection, and **ranking against the oracle** (the same scoring on the reference labels).\n\nThe gate decides: ROADMAP READY or NEEDS PM REVIEW.",
                [14 * X - 20, top], W + 40, H, "red"),
-        sticky("## 8. Отчёт\n\nMarkdown + JSON в `~/.n8n-files/n8n-feature-roadmap/reports/`. Ничего не уходит в Slack/Notion/почту.\n\nFinal Summary показывает вердикт, top-5 и gate прямо в n8n.",
+        sticky("## 8. Report\n\nMarkdown + JSON in `~/.n8n-files/n8n-feature-roadmap/reports/`. Nothing goes to Slack, Notion or email.\n\nFinal Summary shows the verdict, top-5 and gate inside n8n.",
                [17 * X, top], W + 20, H - 80, "yellow"),
     ]
     links = [
