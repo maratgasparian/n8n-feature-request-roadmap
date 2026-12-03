@@ -2,7 +2,7 @@
   "name": "Feature Roadmap - Error Handler",
   "nodes": [
     {
-      "id": "7e6eb06a-d4bb-4747-851f-612e0ef6fc66",
+      "id": "92591e1b-2890-4a41-acc7-ae914db2b6c2",
       "name": "Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
@@ -13,7 +13,7 @@
       "parameters": {}
     },
     {
-      "id": "f3d62911-fe71-4f27-9fef-0623e7869602",
+      "id": "771b0b2a-4c2c-4970-b18f-0f891a2c2dd5",
       "name": "Format Error Report",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -28,7 +28,7 @@
       }
     },
     {
-      "id": "e548e6f8-9d0c-4b9a-8ac8-2a2a51a79794",
+      "id": "e4075a4e-9a44-4f07-a2ea-2ea25f413344",
       "name": "Convert Error File",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.2,
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "ab0bd0b4-bacc-4ef0-8d85-1bdf0cdc1fe4",
+      "id": "6b97f390-e1ac-43e5-a853-1461653f209c",
       "name": "Write Error Report",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
@@ -65,8 +65,8 @@
       }
     },
     {
-      "id": "e51a8227-efc6-40b1-bb65-63a463fd49c5",
-      "name": "Note 01d75c1e",
+      "id": "7c1a4bb9-dc5b-4a93-ba42-41427f983736",
+      "name": "Note b9cd8318",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -74,7 +74,7 @@
         0
       ],
       "parameters": {
-        "content": "## Error Workflow\n\n`Error Trigger` + `settings.errorWorkflow` основного пайплайна.\n\nЕсли «Feature Request → Roadmap» падает, n8n запускает этот воркфлоу и пишет `error-*.md` в `~/.n8n-files/n8n-feature-roadmap/reports/`. Никаких Slack/почты.\n\nСрабатывает автоматически только у опубликованных воркфлоу; сейчас оба специально не опубликованы.",
+        "content": "## Error Workflow\n\n`Error Trigger` + `settings.errorWorkflow` of the main pipeline.\n\nIf \"Feature Request → Roadmap\" fails, n8n starts this workflow and writes `error-*.md` to `~/.n8n-files/n8n-feature-roadmap/reports/`. No Slack or email.\n\nIt fires automatically only for published workflows; both are intentionally unpublished right now.",
         "width": 440,
         "height": 280,
         "color": 3
