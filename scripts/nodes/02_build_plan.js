@@ -17,7 +17,7 @@ if (mode === "ollama" && !modelFound) throw new Error(`Model ${config.model} was
 if (mode === "ollama" && config.simulate_noisy_extraction) throw new Error("simulate_noisy_extraction works only in mock mode.");
 
 const use_live_llm = mode === "ollama";
-const byIdSig = Object.fromEntries(SIGNALS.map((s) => [s.id, s]));
+const byIdSig = Object.fromEntries(allSignals().map((s) => [s.id, s]));
 return planned.signal_ids.map((sid, idx) => {
   const s = byIdSig[sid];
   const mock = use_live_llm ? null : mockExtraction(s, config.simulate_noisy_extraction);

@@ -221,4 +221,109 @@ const noisyMd = L.renderMarkdown(noisy.report, "NEEDS PM REVIEW", "noisy");
 assert(noisyMd.includes("S10") && noisyMd.includes("PM review queue"), "PM review queue lists dictionary disagreements");
 const quick = sim(["--quick"]);
 assert(quick.report.pipeline.signals === L.QUICK_DEMO_IDS.length, "quick demo uses subset");
+
+// --- CLI options: quick_demo, seed, dataset. The API key is not part of the interface.
+const cli = require("./cli_options");
+const quickSeed = cli.parseCliArgs(["--quick", "--seed", "7"]);
+assert(quickSeed.quick_demo === true && quickSeed.seed === 7 && quickSeed.workflowId === cli.DEFAULT_WORKFLOW_ID, "CLI defaults the workflow and accepts quick + seed");
+assert(cli.parseCliArgs(["--seed=11"]).seed === 11, "CLI accepts --seed=N");
+const heldCli = cli.parseCliArgs(["--dataset", "heldout", "--seed", "42", "--llm-mode", "ollama", "kHLZzx1g0SFFgxtd"]);
+assert(heldCli.dataset === "heldout" && heldCli.llm_mode === "ollama" && heldCli.seed === 42, "CLI accepts dataset, llm mode and workflow id");
+const exportsQuick = cli.shellExports(quickSeed);
+assert(exportsQuick.includes("export ROADMAP_QUICK_DEMO=true") && exportsQuick.includes("export ROADMAP_SEED=7"), "shell exports pass quick_demo and seed");
+assert(!exportsQuick.includes("n8n-local-api-key") && !exportsQuick.includes("ROADMAP_DATASET"), "shell export does not invent a dataset or mention the key file");
+let badSeed = false;
+try { cli.parseCliArgs(["--seed", "nope"]); } catch (e) { badSeed = /integer/.test(e.message); }
+assert(badSeed, "CLI rejects a non-integer seed");
+let quickHeld = false;
+try { cli.parseCliArgs(["--quick", "--dataset", "heldout"]); } catch (e) { quickHeld = /quick_demo/.test(e.message); }
+assert(quickHeld, "CLI rejects quick_demo on the held-out set");
+const { execFileSync } = require("child_process");
+const helpText = execFileSync("zsh", [require("path").join(__dirname, "run_cli.sh"), "--help"], { encoding: "utf8" });
+assert(helpText.includes("--seed") && helpText.includes("--quick") && helpText.includes("heldout"), "run_cli.sh --help lists the new options");
+
+// --- overrides never touch the gate, the weights or the report path
+const seededCfg = JSON.parse(JSON.stringify(cfg));
+L.applyRunOverrides(seededCfg, { seed: "11", quick_demo: "true", report_dir: "/tmp/evil", gate: { min_spearman: 0 }, scoring: { renewal_boost: 9 } }, {});
+assert(seededCfg.seed === 11 && seededCfg.quick_demo === true, "body can set seed and quick_demo");
+assert(!String(seededCfg.report_dir).includes("/tmp/evil"), "applyRunOverrides ignores report_dir");
+assert(seededCfg.gate.min_spearman === 0.8 && seededCfg.gate.min_pairwise_f1 === 0.9, "applyRunOverrides does not change gate thresholds");
+assert(seededCfg.scoring.renewal_boost === 0.5, "applyRunOverrides does not change scoring weights");
+const bodyWins = JSON.parse(JSON.stringify(cfg));
+L.applyRunOverrides(bodyWins, { seed: 5 }, { ROADMAP_SEED: "9" });
+assert(bodyWins.seed === 5, "body seed wins over ROADMAP_SEED");
+let envClash = false;
+try { L.applyRunOverrides(JSON.parse(JSON.stringify(cfg)), { seed: 5 }, { ROADMAP_DATASET: "heldout", ROADMAP_QUICK_DEMO: "true" }); } catch (e) { envClash = /quick_demo/.test(e.message); }
+assert(envClash, "env quick_demo plus held-out is rejected");
+const envOnly = JSON.parse(JSON.stringify(cfg));
+L.applyRunOverrides(envOnly, {}, { ROADMAP_SEED: "3", ROADMAP_DATASET: "heldout" });
+assert(envOnly.seed === 3 && envOnly.dataset === "heldout", "ROADMAP_SEED and ROADMAP_DATASET apply when the body is empty");
+let quickHeldCfg = false;
+try { L.applyRunOverrides(JSON.parse(JSON.stringify(cfg)), { dataset: "heldout", quick_demo: true }, {}); } catch (e) { quickHeldCfg = /quick_demo/.test(e.message); }
+assert(quickHeldCfg, "config rejects quick_demo together with held-out");
+
+const viaNode = runNode("01_config.js", [{ json: { body: { seed: 8, quick_demo: true, llm_mode: "mock" } } }], {});
+assert(viaNode[0].json.config.seed === 8 && viaNode[0].json.signal_ids.length === L.QUICK_DEMO_IDS.length, "config node applies seed and quick_demo from the body");
+const viaHeld = runNode("01_config.js", [{ json: { body: { dataset: "heldout", llm_mode: "mock" } } }], {});
+assert(viaHeld[0].json.config.dataset === "heldout" && viaHeld[0].json.signal_ids.length === L.HELDOUT_SIGNALS.length, "config node loads the held-out set");
+assert(viaHeld[0].json.signal_ids.every((id) => id.startsWith("H")), "held-out ids are the H series");
+
+// --- held-out loader: labels are separate and stay out of the prompt and the dictionary
+assert(L.HELDOUT_SIGNALS.length >= 15 && L.HELDOUT_SIGNALS.length <= 20, "held-out size is 15 to 20");
+assert(L.HELDOUT_SIGNALS.every((s) => !Object.prototype.hasOwnProperty.call(s, "gt")), "held-out signals have no gt field");
+const heldIds = L.HELDOUT_SIGNALS.map((s) => s.id);
+assert(new Set(heldIds).size === heldIds.length, "held-out ids are unique");
+assert(heldIds.every((id) => L.HELDOUT_LABELS[id]) && Object.keys(L.HELDOUT_LABELS).every((id) => heldIds.includes(id)), "labels match the held-out ids exactly");
+assert(L.HELDOUT_SIGNALS.every((s) => L.ACCOUNTS.some((a) => a.id === s.account_id)), "held-out accounts are the Procura accounts");
+assert(L.HELDOUT_SIGNALS.every((s) => L.SOURCES.includes(s.source)), "held-out sources are the catalog sources");
+assert(!heldIds.some((id) => L.SIGNALS.some((s) => s.id === id)), "held-out ids do not overlap the main set");
+for (const [id, lab] of Object.entries(L.HELDOUT_LABELS)) {
+  if (lab.is_request) {
+    const known = /^F\d\d$/.test(lab.feature) ? L.FEATURE_CATALOG.some((f) => f.id === lab.feature) : !!(/^E\d\d$/.test(lab.feature) && L.EMERGING_TRUTH[lab.feature]);
+    assert(known, "held-out feature is in the catalog or EMERGING_TRUTH: " + id);
+    assert(["blocker", "high", "medium", "low"].includes(lab.severity), "held-out severity enum: " + id);
+  } else assert(lab.feature == null && lab.severity === "none", "non-request held-out label: " + id);
+}
+assert(L.HELDOUT_SIGNALS.every((s) => s.text.trim().split(/\s+/).length >= 5), "held-out texts are long enough for a 5-word quote");
+const sysMain = L.buildExtractionMessages(L.SIGNALS[0])[0].content;
+const sysHeld = L.buildExtractionMessages(L.HELDOUT_SIGNALS[0])[0].content;
+assert(sysMain === sysHeld, "a held-out signal does not change the extraction system prompt");
+for (const s of L.HELDOUT_SIGNALS) {
+  const msgs = L.buildExtractionMessages(s);
+  assert(!msgs[0].content.includes(s.text), s.id + " text is not in the system prompt");
+  assert(msgs[1].content === `Source type: ${s.source}\n<signal>\n${s.text}\n</signal>\nReturn the JSON object now.`, s.id + " user message is only the signal");
+}
+const catalogBlob = JSON.stringify(L.FEATURE_CATALOG);
+for (const s of L.HELDOUT_SIGNALS) assert(!catalogBlob.includes(s.id) && !catalogBlob.includes(s.text), "held-out ids and texts are not in the catalog");
+const libSrc = require("fs").readFileSync(require("path").join(__dirname, "lib.js"), "utf8");
+function fnBody(name, next) {
+  const i = libSrc.indexOf("function " + name);
+  const j = libSrc.indexOf("\nfunction " + next);
+  assert(i >= 0 && j > i, "found " + name);
+  return libSrc.slice(i, j);
+}
+assert(!fnBody("buildExtractionMessages", "validateExtraction").includes("HELDOUT"), "extraction prompt builder does not read the held-out files");
+assert(!fnBody("catalogPromptBlock", "buildExtractionMessages").includes("HELDOUT"), "catalog prompt block does not read the held-out files");
+assert(!fnBody("keywordMatches", "keywordVerdict").includes("HELDOUT"), "keyword dictionary does not read the held-out files");
+for (const id of ["H14", "H15", "H16", "H17", "H18", "H19"]) {
+  const s = L.HELDOUT_SIGNALS.find((x) => x.id === id);
+  const hits = L.keywordMatches(s.text);
+  assert(Object.keys(hits).length === 0, id + " is outside the keyword dictionary: " + JSON.stringify(hits));
+}
+const labelSrc = require("fs").readFileSync(require("path").join(__dirname, "heldout_labels.js"), "utf8");
+const heldSignalSrc = require("fs").readFileSync(require("path").join(__dirname, "heldout_signals.js"), "utf8");
+assert(/written by the author/i.test(labelSrc) && /not customer data/i.test(labelSrc), "labels file says synthetic and written by the author");
+assert(!/\bgt\s*:/.test(heldSignalSrc), "signals file does not embed gt labels");
+
+const seededRun = sim(["--seed", "99"]);
+assert(seededRun.report.seed === 99 && seededRun.report.dataset.name === "main", "simulate --seed reaches the report");
+const heldRun = sim(["--dataset", "heldout"]);
+assert(heldRun.report.pipeline.signals === L.HELDOUT_SIGNALS.length, "simulate held-out runs every held-out signal");
+assert(heldRun.report.dataset.name === "heldout", "held-out report names the dataset");
+assert(heldRun.report.data_label.includes("HELD-OUT") && /author/i.test(heldRun.report.data_label), "held-out report is labeled synthetic and written by the author");
+assert(heldRun.report.signals.every((s) => String(s.signal_id).startsWith("H")), "held-out report rows are the held-out ids");
+assert(heldRun.report.evaluation.request_detection.precision === 1 && heldRun.report.evaluation.request_detection.recall === 1, "mock held-out follows the separate labels");
+const heldMd = L.renderMarkdown(heldRun.report, "NEEDS PM REVIEW", "held-out");
+assert(heldMd.includes("dataset: heldout") && heldMd.includes("H20"), "held-out markdown names the dataset and the injection signal");
+
 console.log(`ALL TESTS PASSED (${passed} assertions)`);

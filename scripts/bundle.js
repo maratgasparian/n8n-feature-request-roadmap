@@ -1,7 +1,7 @@
 // Concatenates shared sources exactly like build_and_upload.py does for n8n Code nodes.
 const fs = require("fs");
 const path = require("path");
-const LIBS = ["data.js", "mock_fixtures.js", "lib.js", "report.js"];
+const LIBS = ["data.js", "heldout_signals.js", "heldout_labels.js", "mock_fixtures.js", "lib.js", "report.js"];
 function libSource() {
   return LIBS.map((f) => fs.readFileSync(path.join(__dirname, f), "utf8").replace(/\nmodule\.exports\s*=\s*\{[\s\S]*?\};?\s*$/, "\n")).join("\n");
 }

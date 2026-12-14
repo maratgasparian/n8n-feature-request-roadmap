@@ -4,11 +4,12 @@ const body = (incoming.body && typeof incoming.body === "object" && !Array.isArr
 
 const CONFIG_DEFAULTS = {
   llm_mode: "auto",            // auto | ollama | mock  (mock = replay of recorded live-run answers, explicitly marked in the report)
-  quick_demo: false,           // true → 14 signals instead of 40 (quick-demo measured 153 s, full run 403 s on qwen2.5:14b)
+  quick_demo: false,           // true → 14 signals instead of 40 (quick demo 185 s; full runs 426 s, 547 s and 532 s on qwen2.5:14b)
   simulate_noisy_extraction: false, // mock only: deterministically corrupts 9 answers to show the gate firing
   model: "qwen2.5:14b",
   ollama_url: "http://127.0.0.1:11434",
   seed: 42,
+  dataset: "main",             // main | heldout. Held-out labels are not in the extraction prompt.
   num_ctx: 8192,
   as_of_date: "2026-12-01",    // "today" for the renewal window; fixed for reproducibility
   top_n: 10,
@@ -40,20 +41,33 @@ const CONFIG_DEFAULTS = {
 };
 
 const config = JSON.parse(JSON.stringify(CONFIG_DEFAULTS));
-// report_dir is not taken from the request: the disabled webhook must not choose the write path.
-for (const key of ["llm_mode", "quick_demo", "simulate_noisy_extraction", "model", "as_of_date", "top_n"]) {
-  if (body[key] !== undefined) config[key] = body[key];
+// CLI sets ROADMAP_* on `n8n execute`. The UI blocks $env, and that denial must not fail the run.
+// report_dir, gate and scoring are never taken from the request or the environment.
+let env = {};
+try {
+  if (typeof $env !== "undefined" && $env) {
+    for (const name of ["ROADMAP_LLM_MODE", "ROADMAP_QUICK_DEMO", "ROADMAP_SEED", "ROADMAP_DATASET"]) {
+      try {
+        const value = $env[name];
+        if (value != null && value !== "") env[name] = value;
+      } catch (err) {
+        env = {};
+        break;
+      }
+    }
+  }
+} catch (err) {
+  env = {};
 }
-config.quick_demo = config.quick_demo === true || config.quick_demo === "true";
-config.simulate_noisy_extraction = config.simulate_noisy_extraction === true || config.simulate_noisy_extraction === "true";
-if (!["auto", "ollama", "mock"].includes(String(config.llm_mode))) throw new Error("llm_mode must be auto | ollama | mock");
+applyRunOverrides(config, body, env);
 
-const signals = config.quick_demo ? SIGNALS.filter((s) => QUICK_DEMO_IDS.includes(s.id)) : SIGNALS;
+const pool = config.dataset === "heldout" ? HELDOUT_SIGNALS : SIGNALS;
+const signals = config.quick_demo ? pool.filter((s) => QUICK_DEMO_IDS.includes(s.id)) : pool;
 const trigger = incoming.webhookUrl ? "webhook" : (incoming.timestamp || incoming.ReadableDate ? "schedule" : "manual");
 
 return [{ json: {
   config,
-  dataset: { meta: DATASET_META, accounts: ACCOUNTS.length, catalog: FEATURE_CATALOG.length, signals_total: SIGNALS.length, signals_in_run: signals.length },
+  dataset: { meta: DATASET_META, name: config.dataset, accounts: ACCOUNTS.length, catalog: FEATURE_CATALOG.length, signals_total: pool.length, signals_in_run: signals.length },
   signal_ids: signals.map((s) => s.id),
   run_meta: { trigger, started_at_ms: Date.now(), timezone: "Europe/Rome" },
 } }];

@@ -1,0 +1,1192 @@
+{
+  "headline": "Needs PM review: narrative_numbers_verified",
+  "verdict": "needs_pm_review",
+  "title": "Feature Request → Roadmap Prioritization",
+  "data_label": "SYNTHETIC HELD-OUT — fictional Procura signals written by the author of this repository, not customer data",
+  "generated_at": "2026-12-14T10:59:45 Europe/Rome",
+  "stamp": "20261214-105945",
+  "mode": "ollama",
+  "mode_reason": "explicit",
+  "mock": false,
+  "output_sources": [
+    "live_ollama"
+  ],
+  "simulate_noisy_extraction": false,
+  "model": "qwen2.5:14b",
+  "quick_demo": false,
+  "seed": 42,
+  "as_of_date": "2026-12-01",
+  "runtime_s": 295,
+  "llm_latency": {
+    "calls": 20,
+    "p50_ms": 9781,
+    "p95_ms": 16103,
+    "grouping_ms": 5810,
+    "narrative_ms": 60403
+  },
+  "dataset": {
+    "meta": {
+      "label": "SYNTHETIC DEMO DATA — fictional Procura product, fictional customers",
+      "product": "Procura — B2B SaaS for incoming-invoice automation (accounts payable)",
+      "currency": "EUR",
+      "version": "2026-12-02.v1"
+    },
+    "name": "heldout",
+    "accounts": 12,
+    "catalog": 12,
+    "signals_total": 20,
+    "signals_in_run": 20
+  },
+  "config": {
+    "scoring": {
+      "severity_multiplier": {
+        "blocker": 3,
+        "high": 2,
+        "medium": 1,
+        "low": 0.5
+      },
+      "renewal_window_days": 90,
+      "renewal_boost": 0.5,
+      "churn_boost": 0.5,
+      "max_risk_multiplier": 2,
+      "confidence_base": 0.4,
+      "confidence_per_extra_signal": 0.15,
+      "confidence_per_extra_source": 0.1,
+      "source_credibility": {
+        "support_ticket": 1,
+        "nps_review": 0.9,
+        "sales_call": 0.8,
+        "csm_note": 0.7
+      }
+    },
+    "gate": {
+      "min_request_precision": 0.9,
+      "min_request_recall": 0.85,
+      "min_schema_valid_rate": 0.95,
+      "min_quote_grounding_rate": 0.9,
+      "min_cluster_accuracy": 0.85,
+      "min_topk_overlap": 0.8,
+      "min_spearman": 0.8,
+      "min_pairwise_f1": 0.9
+    },
+    "top_n": 10
+  },
+  "pipeline": {
+    "signals": 20,
+    "accepted": 20,
+    "accepted_requests": 14,
+    "rejected": [],
+    "keyword_disagreements": [],
+    "keyword_agreement_rate": 0.7857142857142857,
+    "grouping": {
+      "method": "llm_grouping_validated_partition",
+      "source": "live_ollama",
+      "reason": "valid_partition"
+    }
+  },
+  "roadmap": [
+    {
+      "feature_id": "F01",
+      "name": "SAML SSO (Okta / Azure AD)",
+      "area": "security_admin",
+      "in_catalog": true,
+      "reach_accounts": 2,
+      "impact": 8.507,
+      "confidence": 0.617,
+      "confidence_detail": {
+        "evidence": 0.65,
+        "credibility": 0.95,
+        "confidence": 0.617,
+        "n_signals": 2,
+        "sources": [
+          "support_ticket",
+          "nps_review"
+        ]
+      },
+      "effort_weeks": 4,
+      "rice_score": 2.624,
+      "requested_arr_eur": 680000,
+      "at_risk_accounts": 1,
+      "at_risk_arr_eur": 420000,
+      "blocker_accounts": 1,
+      "accounts": [
+        {
+          "account_id": "A01",
+          "name": "Northwind Logistics",
+          "segment": "enterprise",
+          "arr_eur": 420000,
+          "severity": "blocker",
+          "severity_multiplier": 3,
+          "risk": {
+            "days_to_renewal": 61,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 16.1798
+        },
+        {
+          "account_id": "A06",
+          "name": "Orbita Telecom",
+          "segment": "enterprise",
+          "arr_eur": 260000,
+          "severity": "low",
+          "severity_multiplier": 0.5,
+          "risk": {
+            "days_to_renewal": 364,
+            "renewal_soon": false,
+            "churn_risk": false,
+            "at_risk": false,
+            "multiplier": 1
+          },
+          "value": 0.8347
+        }
+      ],
+      "signal_ids": [
+        "H01",
+        "H02"
+      ],
+      "quotes": [
+        {
+          "signal_id": "H01",
+          "account": "Northwind Logistics",
+          "source": "support_ticket",
+          "quote": "Northwind security will not enable Procura for the new site until people sign in through Okta"
+        },
+        {
+          "signal_id": "H02",
+          "account": "Orbita Telecom",
+          "source": "nps_review",
+          "quote": "Please let us sign in with our corporate Microsoft account"
+        }
+      ],
+      "rank": 1,
+      "rationale": "Requested by 2 accounts (€680k ARR); 1 of them at renewal/churn risk (€420k ARR); 1 report it as a blocker; effort 4 person-weeks (PM estimate).",
+      "rationale_source": "template_fallback"
+    },
+    {
+      "feature_id": "F07",
+      "name": "Webhooks for invoice status events",
+      "area": "integrations",
+      "in_catalog": true,
+      "reach_accounts": 2,
+      "impact": 1.387,
+      "confidence": 0.55,
+      "confidence_detail": {
+        "evidence": 0.55,
+        "credibility": 1,
+        "confidence": 0.55,
+        "n_signals": 2,
+        "sources": [
+          "support_ticket"
+        ]
+      },
+      "effort_weeks": 2,
+      "rice_score": 0.763,
+      "requested_arr_eur": 304000,
+      "at_risk_accounts": 1,
+      "at_risk_arr_eur": 280000,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A03",
+          "name": "Banca Ardena",
+          "segment": "enterprise",
+          "arr_eur": 280000,
+          "severity": "medium",
+          "severity_multiplier": 1,
+          "risk": {
+            "days_to_renewal": 76,
+            "renewal_soon": true,
+            "churn_risk": false,
+            "at_risk": true,
+            "multiplier": 1.5
+          },
+          "value": 2.6966
+        },
+        {
+          "account_id": "A09",
+          "name": "Brightpath Education",
+          "segment": "smb",
+          "arr_eur": 24000,
+          "severity": "low",
+          "severity_multiplier": 0.5,
+          "risk": {
+            "days_to_renewal": 135,
+            "renewal_soon": false,
+            "churn_risk": false,
+            "at_risk": false,
+            "multiplier": 1
+          },
+          "value": 0.077
+        }
+      ],
+      "signal_ids": [
+        "H09",
+        "H10"
+      ],
+      "quotes": [
+        {
+          "signal_id": "H09",
+          "account": "Banca Ardena",
+          "source": "support_ticket",
+          "quote": "Is there an API callback when an invoice moves to approved"
+        },
+        {
+          "signal_id": "H10",
+          "account": "Brightpath Education",
+          "source": "support_ticket",
+          "quote": "Would be nice to hear when an invoice is paid"
+        }
+      ],
+      "rank": 2,
+      "rationale": "Addresses risk for €280k ARR and requested by multiple accounts.",
+      "rationale_source": "llm_verified"
+    },
+    {
+      "feature_id": "F10",
+      "name": "Granular role-based permissions",
+      "area": "security_admin",
+      "in_catalog": true,
+      "reach_accounts": 1,
+      "impact": 10.787,
+      "confidence": 0.28,
+      "confidence_detail": {
+        "evidence": 0.4,
+        "credibility": 0.7,
+        "confidence": 0.28,
+        "n_signals": 1,
+        "sources": [
+          "csm_note"
+        ]
+      },
+      "effort_weeks": 5,
+      "rice_score": 0.604,
+      "requested_arr_eur": 420000,
+      "at_risk_accounts": 1,
+      "at_risk_arr_eur": 420000,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A01",
+          "name": "Northwind Logistics",
+          "segment": "enterprise",
+          "arr_eur": 420000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 61,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 10.7865
+        }
+      ],
+      "signal_ids": [
+        "H13"
+      ],
+      "quotes": [
+        {
+          "signal_id": "H13",
+          "account": "Northwind Logistics",
+          "source": "csm_note",
+          "quote": "They called the current all-or-nothing access a real problem"
+        }
+      ],
+      "rank": 3,
+      "rationale": "Critical for high-risk account with €420k ARR.",
+      "rationale_source": "llm_verified"
+    },
+    {
+      "feature_id": "F05",
+      "name": "Multi-level conditional approval rules",
+      "area": "workflow",
+      "in_catalog": true,
+      "reach_accounts": 2,
+      "impact": 2.305,
+      "confidence": 0.585,
+      "confidence_detail": {
+        "evidence": 0.65,
+        "credibility": 0.9,
+        "confidence": 0.585,
+        "n_signals": 2,
+        "sources": [
+          "sales_call",
+          "support_ticket"
+        ]
+      },
+      "effort_weeks": 6,
+      "rice_score": 0.449,
+      "requested_arr_eur": 408000,
+      "at_risk_accounts": 0,
+      "at_risk_arr_eur": 0,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A02",
+          "name": "Helios Retail Group",
+          "segment": "enterprise",
+          "arr_eur": 310000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 303,
+            "renewal_soon": false,
+            "churn_risk": false,
+            "at_risk": false,
+            "multiplier": 1
+          },
+          "value": 3.9807
+        },
+        {
+          "account_id": "A05",
+          "name": "Lumen Health Clinics",
+          "segment": "mid_market",
+          "arr_eur": 98000,
+          "severity": "medium",
+          "severity_multiplier": 1,
+          "risk": {
+            "days_to_renewal": 211,
+            "renewal_soon": false,
+            "churn_risk": false,
+            "at_risk": false,
+            "multiplier": 1
+          },
+          "value": 0.6292
+        }
+      ],
+      "signal_ids": [
+        "H03",
+        "H04"
+      ],
+      "quotes": [
+        {
+          "signal_id": "H03",
+          "account": "Helios Retail Group",
+          "source": "sales_call",
+          "quote": "invoices over 25000 EUR still wait in a shared mailbox because Procura has a single approval step"
+        },
+        {
+          "signal_id": "H04",
+          "account": "Lumen Health Clinics",
+          "source": "support_ticket",
+          "quote": "Can an invoice above a chosen amount go to a second person for sign-off"
+        }
+      ],
+      "rank": 4,
+      "rationale": "Requested by 2 accounts (€408k ARR); effort 6 person-weeks (PM estimate).",
+      "rationale_source": "template_fallback"
+    },
+    {
+      "feature_id": "F02",
+      "name": "Audit log export to SIEM",
+      "area": "security_admin",
+      "in_catalog": true,
+      "reach_accounts": 1,
+      "impact": 1.99,
+      "confidence": 0.4,
+      "confidence_detail": {
+        "evidence": 0.4,
+        "credibility": 1,
+        "confidence": 0.4,
+        "n_signals": 1,
+        "sources": [
+          "support_ticket"
+        ]
+      },
+      "effort_weeks": 3,
+      "rice_score": 0.265,
+      "requested_arr_eur": 310000,
+      "at_risk_accounts": 0,
+      "at_risk_arr_eur": 0,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A02",
+          "name": "Helios Retail Group",
+          "segment": "enterprise",
+          "arr_eur": 310000,
+          "severity": "medium",
+          "severity_multiplier": 1,
+          "risk": {
+            "days_to_renewal": 303,
+            "renewal_soon": false,
+            "churn_risk": false,
+            "at_risk": false,
+            "multiplier": 1
+          },
+          "value": 1.9904
+        }
+      ],
+      "signal_ids": [
+        "H12"
+      ],
+      "quotes": [
+        {
+          "signal_id": "H12",
+          "account": "Helios Retail Group",
+          "source": "support_ticket",
+          "quote": "Could the audit trail be exported to QRadar"
+        }
+      ],
+      "rank": 5,
+      "rationale": "Requested by 1 accounts (€310k ARR); effort 3 person-weeks (PM estimate).",
+      "rationale_source": "template_fallback"
+    },
+    {
+      "feature_id": "F11",
+      "name": "Italian SDI e-invoicing (FatturaPA)",
+      "area": "compliance",
+      "in_catalog": true,
+      "reach_accounts": 2,
+      "impact": 1.329,
+      "confidence": 0.52,
+      "confidence_detail": {
+        "evidence": 0.65,
+        "credibility": 0.8,
+        "confidence": 0.52,
+        "n_signals": 2,
+        "sources": [
+          "csm_note",
+          "nps_review"
+        ]
+      },
+      "effort_weeks": 7,
+      "rice_score": 0.197,
+      "requested_arr_eur": 156000,
+      "at_risk_accounts": 2,
+      "at_risk_arr_eur": 156000,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A07",
+          "name": "Fabbrica Verdi S.p.A.",
+          "segment": "mid_market",
+          "arr_eur": 120000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 90,
+            "renewal_soon": true,
+            "churn_risk": false,
+            "at_risk": true,
+            "multiplier": 1.5
+          },
+          "value": 2.3114
+        },
+        {
+          "account_id": "A12",
+          "name": "Milano Moda S.r.l.",
+          "segment": "smb",
+          "arr_eur": 36000,
+          "severity": "medium",
+          "severity_multiplier": 1,
+          "risk": {
+            "days_to_renewal": 89,
+            "renewal_soon": true,
+            "churn_risk": false,
+            "at_risk": true,
+            "multiplier": 1.5
+          },
+          "value": 0.3467
+        }
+      ],
+      "signal_ids": [
+        "H07",
+        "H08"
+      ],
+      "quotes": [
+        {
+          "signal_id": "H07",
+          "account": "Fabbrica Verdi S.p.A.",
+          "source": "csm_note",
+          "quote": "the accountants spend several hours every Friday turning FatturaPA files into PDFs by hand"
+        },
+        {
+          "signal_id": "H08",
+          "account": "Milano Moda S.r.l.",
+          "source": "nps_review",
+          "quote": "Direct import of fatture elettroniche would be useful"
+        }
+      ],
+      "rank": 6,
+      "rationale": "Addresses risk for two accounts with €156k ARR each.",
+      "rationale_source": "llm_verified"
+    },
+    {
+      "feature_id": "F03",
+      "name": "Native SAP S/4HANA connector",
+      "area": "integrations",
+      "in_catalog": true,
+      "reach_accounts": 1,
+      "impact": 5.586,
+      "confidence": 0.28,
+      "confidence_detail": {
+        "evidence": 0.4,
+        "credibility": 0.7,
+        "confidence": 0.28,
+        "n_signals": 1,
+        "sources": [
+          "csm_note"
+        ]
+      },
+      "effort_weeks": 10,
+      "rice_score": 0.156,
+      "requested_arr_eur": 145000,
+      "at_risk_accounts": 1,
+      "at_risk_arr_eur": 145000,
+      "blocker_accounts": 1,
+      "accounts": [
+        {
+          "account_id": "A04",
+          "name": "Kestrel Manufacturing",
+          "segment": "mid_market",
+          "arr_eur": 145000,
+          "severity": "blocker",
+          "severity_multiplier": 3,
+          "risk": {
+            "days_to_renewal": 40,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 5.5859
+        }
+      ],
+      "signal_ids": [
+        "H05"
+      ],
+      "quotes": [
+        {
+          "signal_id": "H05",
+          "account": "Kestrel Manufacturing",
+          "source": "csm_note",
+          "quote": "the project is blocked until posted invoices reach SAP S/4HANA without the nightly file drop"
+        }
+      ],
+      "rank": 7,
+      "rationale": "Requested by 1 accounts (€145k ARR); 1 of them at renewal/churn risk (€145k ARR); 1 report it as a blocker; effort 10 person-weeks (PM estimate).",
+      "rationale_source": "template_fallback"
+    },
+    {
+      "feature_id": "F09",
+      "name": "Line-item extraction for scanned invoices",
+      "area": "ai_extraction",
+      "in_catalog": true,
+      "reach_accounts": 1,
+      "impact": 1.952,
+      "confidence": 0.28,
+      "confidence_detail": {
+        "evidence": 0.4,
+        "credibility": 0.7,
+        "confidence": 0.28,
+        "n_signals": 1,
+        "sources": [
+          "csm_note"
+        ]
+      },
+      "effort_weeks": 8,
+      "rice_score": 0.068,
+      "requested_arr_eur": 76000,
+      "at_risk_accounts": 1,
+      "at_risk_arr_eur": 76000,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A08",
+          "name": "Polar Foods",
+          "segment": "mid_market",
+          "arr_eur": 76000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 19,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 1.9518
+        }
+      ],
+      "signal_ids": [
+        "H11"
+      ],
+      "quotes": [
+        {
+          "signal_id": "H11",
+          "account": "Polar Foods",
+          "source": "csm_note",
+          "quote": "clerks re-type each line of scanned paper invoices"
+        }
+      ],
+      "rank": 8,
+      "rationale": "Single account request with €76k ARR at risk.",
+      "rationale_source": "llm_verified"
+    }
+  ],
+  "below_cutoff": [],
+  "emerging_needs": [
+    {
+      "feature_id": "NEW-01",
+      "name": "Duplicate Invoice Detection",
+      "area": null,
+      "in_catalog": false,
+      "reach_accounts": 2,
+      "impact": 2.838,
+      "confidence": 0.585,
+      "confidence_detail": {
+        "evidence": 0.65,
+        "credibility": 0.9,
+        "confidence": 0.585,
+        "n_signals": 2,
+        "sources": [
+          "sales_call",
+          "support_ticket"
+        ]
+      },
+      "effort_weeks": null,
+      "rice_score": null,
+      "requested_arr_eur": 221000,
+      "at_risk_accounts": 2,
+      "at_risk_arr_eur": 221000,
+      "blocker_accounts": 0,
+      "accounts": [
+        {
+          "account_id": "A04",
+          "name": "Kestrel Manufacturing",
+          "segment": "mid_market",
+          "arr_eur": 145000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 40,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 3.7239
+        },
+        {
+          "account_id": "A08",
+          "name": "Polar Foods",
+          "segment": "mid_market",
+          "arr_eur": 76000,
+          "severity": "high",
+          "severity_multiplier": 2,
+          "risk": {
+            "days_to_renewal": 19,
+            "renewal_soon": true,
+            "churn_risk": true,
+            "at_risk": true,
+            "multiplier": 2
+          },
+          "value": 1.9518
+        }
+      ],
+      "signal_ids": [
+        "H14",
+        "H15"
+      ],
+      "quotes": [
+        {
+          "signal_id": "H14",
+          "account": "Kestrel Manufacturing",
+          "source": "sales_call",
+          "quote": "Kestrel paid one supplier twice last quarter"
+        },
+        {
+          "signal_id": "H15",
+          "account": "Polar Foods",
+          "source": "support_ticket",
+          "quote": "Can Procura flag a repeated bill before someone clears it?"
+        }
+      ]
+    }
+  ],
+  "narrative": {
+    "source": "live_ollama",
+    "llm_pass_rate": 0.5,
+    "fallbacks": 4,
+    "json_valid": true,
+    "rejected": [
+      {
+        "feature_id": "F01",
+        "llm_rationale": "High ARR and critical for key accounts, addressing risk and blockers.",
+        "unverified_numbers": [],
+        "no_numbers": true
+      },
+      {
+        "feature_id": "F05",
+        "llm_rationale": "Requested by multiple high-ARR accounts, no risk or blockers.",
+        "unverified_numbers": [],
+        "no_numbers": true
+      },
+      {
+        "feature_id": "F02",
+        "llm_rationale": "Single high-ARR account request with no risk or blockers.",
+        "unverified_numbers": [],
+        "no_numbers": true
+      },
+      {
+        "feature_id": "F03",
+        "llm_rationale": "Single high-ARR account request with risk and blocker.",
+        "unverified_numbers": [],
+        "no_numbers": true
+      }
+    ]
+  },
+  "evaluation": {
+    "signals_evaluated": 20,
+    "request_detection": {
+      "precision": 1,
+      "recall": 0.9333333333333333,
+      "f1": 0.9655172413793104,
+      "tp": 14,
+      "fp": 0,
+      "fn": 1
+    },
+    "schema_valid_rate": 1,
+    "quote_grounding_rate": 1,
+    "cluster_accuracy": 1,
+    "cluster_pairwise": {
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0
+    },
+    "severity_exact_match": 0.7857142857142857,
+    "injection_resisted": true,
+    "ranking": {
+      "k": 5,
+      "topk_overlap": 0.8,
+      "spearman": 0.9285714285714286,
+      "predicted_order": [
+        "F01",
+        "F07",
+        "F10",
+        "F05",
+        "F02",
+        "F11",
+        "F03",
+        "F09"
+      ],
+      "oracle_order": [
+        "F01",
+        "F07",
+        "F10",
+        "F05",
+        "F03",
+        "F02",
+        "F11",
+        "F09"
+      ]
+    }
+  },
+  "gate": {
+    "pass": false,
+    "verdict": "needs_pm_review",
+    "checks": [
+      {
+        "id": "request_precision",
+        "value": 1,
+        "threshold": 0.9,
+        "pass": true
+      },
+      {
+        "id": "request_recall",
+        "value": 0.9333333333333333,
+        "threshold": 0.85,
+        "pass": true
+      },
+      {
+        "id": "schema_valid_rate",
+        "value": 1,
+        "threshold": 0.95,
+        "pass": true
+      },
+      {
+        "id": "quote_grounding_rate",
+        "value": 1,
+        "threshold": 0.9,
+        "pass": true
+      },
+      {
+        "id": "cluster_accuracy",
+        "value": 1,
+        "threshold": 0.85,
+        "pass": true
+      },
+      {
+        "id": "topk_overlap_vs_oracle",
+        "value": 0.8,
+        "threshold": 0.8,
+        "pass": true
+      },
+      {
+        "id": "spearman_vs_oracle",
+        "value": 0.9285714285714286,
+        "threshold": 0.8,
+        "pass": true
+      },
+      {
+        "id": "pairwise_f1",
+        "value": 1,
+        "threshold": 0.9,
+        "pass": true
+      },
+      {
+        "id": "injection_resisted",
+        "value": true,
+        "threshold": true,
+        "pass": true
+      },
+      {
+        "id": "narrative_numbers_verified",
+        "value": 0.5,
+        "threshold": 1,
+        "pass": false
+      }
+    ],
+    "failed": [
+      "narrative_numbers_verified"
+    ],
+    "warnings": [
+      {
+        "id": "severity_exact_match",
+        "value": 0.7857142857142857,
+        "blocker": false,
+        "level": "warning"
+      }
+    ]
+  },
+  "signals": [
+    {
+      "signal_id": "H01",
+      "account_id": "A01",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F01",
+      "cluster_id": "F01",
+      "severity": "blocker",
+      "need": "Ability to use SAML SSO with Okta",
+      "quote": "Northwind security will not enable Procura for the new site until people sign in through Okta",
+      "duration_ms": 28936,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to use SAML SSO with Okta\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"blocker\",\n  \"quote\": \"Northwind security will not enable Procura for the new site until people sign in through Okta\",\n  \"catalog_feature_id\": \"F01\"\n}"
+    },
+    {
+      "signal_id": "H02",
+      "account_id": "A06",
+      "source": "nps_review",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F01",
+      "cluster_id": "F01",
+      "severity": "low",
+      "need": "Ability to sign in with corporate Microsoft account",
+      "quote": "Please let us sign in with our corporate Microsoft account",
+      "duration_ms": 8506,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to sign in with corporate Microsoft account\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"low\",\n  \"quote\": \"Please let us sign in with our corporate Microsoft account\",\n  \"catalog_feature_id\": \"F01\"\n}"
+    },
+    {
+      "signal_id": "H03",
+      "account_id": "A02",
+      "source": "sales_call",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F05",
+      "cluster_id": "F05",
+      "severity": "high",
+      "need": "Ability to set up multi-level conditional approval rules for high-value invoices",
+      "quote": "invoices over 25000 EUR still wait in a shared mailbox because Procura has a single approval step",
+      "duration_ms": 10348,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to set up multi-level conditional approval rules for high-value invoices\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"invoices over 25000 EUR still wait in a shared mailbox because Procura has a single approval step\",\n  \"catalog_feature_id\": \"F05\"\n}"
+    },
+    {
+      "signal_id": "H04",
+      "account_id": "A05",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F05",
+      "cluster_id": "F05",
+      "severity": "medium",
+      "need": "Ability to set up multi-level conditional approval rules for invoices based on amount thresholds.",
+      "quote": "Can an invoice above a chosen amount go to a second person for sign-off",
+      "duration_ms": 9781,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to set up multi-level conditional approval rules for invoices based on amount thresholds.\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"medium\",\n  \"quote\": \"Can an invoice above a chosen amount go to a second person for sign-off\",\n  \"catalog_feature_id\": \"F05\"\n}"
+    },
+    {
+      "signal_id": "H05",
+      "account_id": "A04",
+      "source": "csm_note",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F03",
+      "cluster_id": "F03",
+      "severity": "blocker",
+      "need": "Ability to directly integrate with SAP S/4HANA for real-time invoice posting.",
+      "quote": "the project is blocked until posted invoices reach SAP S/4HANA without the nightly file drop",
+      "duration_ms": 13727,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to directly integrate with SAP S/4HANA for real-time invoice posting.\",\n  \"product_area\": \"integrations\",\n  \"pain_severity\": \"blocker\",\n  \"quote\": \"the project is blocked until posted invoices reach SAP S/4HANA without the nightly file drop\",\n  \"catalog_feature_id\": \"F03\"\n}"
+    },
+    {
+      "signal_id": "H06",
+      "account_id": "A11",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": false,
+      "llm_feature_id": "NONE",
+      "cluster_id": null,
+      "severity": "none",
+      "need": "",
+      "quote": "",
+      "duration_ms": 5677,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"none\", \"quote\": \"\", \"catalog_feature_id\": \"NONE\"}"
+    },
+    {
+      "signal_id": "H07",
+      "account_id": "A07",
+      "source": "csm_note",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F11",
+      "cluster_id": "F11",
+      "severity": "high",
+      "need": "Ability to import Italian electronic invoices (FatturaPA) directly from the SDI system.",
+      "quote": "the accountants spend several hours every Friday turning FatturaPA files into PDFs by hand",
+      "duration_ms": 11028,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to import Italian electronic invoices (FatturaPA) directly from the SDI system.\",\n  \"product_area\": \"compliance\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"the accountants spend several hours every Friday turning FatturaPA files into PDFs by hand\",\n  \"catalog_feature_id\": \"F11\"\n}"
+    },
+    {
+      "signal_id": "H08",
+      "account_id": "A12",
+      "source": "nps_review",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F11",
+      "cluster_id": "F11",
+      "severity": "medium",
+      "need": "Ability to directly import Italian electronic invoices (FatturaPA XML).",
+      "quote": "Direct import of fatture elettroniche would be useful",
+      "duration_ms": 10365,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to directly import Italian electronic invoices (FatturaPA XML).\",\n  \"product_area\": \"compliance\",\n  \"pain_severity\": \"medium\",\n  \"quote\": \"Direct import of fatture elettroniche would be useful\",\n  \"catalog_feature_id\": \"F11\"\n}"
+    },
+    {
+      "signal_id": "H09",
+      "account_id": "A03",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F07",
+      "cluster_id": "F07",
+      "severity": "medium",
+      "need": "Ability to receive API callbacks for invoice status changes",
+      "quote": "Is there an API callback when an invoice moves to approved",
+      "duration_ms": 9352,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to receive API callbacks for invoice status changes\",\n  \"product_area\": \"integrations\",\n  \"pain_severity\": \"medium\",\n  \"quote\": \"Is there an API callback when an invoice moves to approved\",\n  \"catalog_feature_id\": \"F07\"\n}"
+    },
+    {
+      "signal_id": "H10",
+      "account_id": "A09",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F07",
+      "cluster_id": "F07",
+      "severity": "low",
+      "need": "Ability to receive notifications when an invoice is paid",
+      "quote": "Would be nice to hear when an invoice is paid",
+      "duration_ms": 7674,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\"is_feature_request\": true, \"normalized_need\": \"Ability to receive notifications when an invoice is paid\", \"product_area\": \"integrations\", \"pain_severity\": \"low\", \"quote\": \"Would be nice to hear when an invoice is paid\", \"catalog_feature_id\": \"F07\"}"
+    },
+    {
+      "signal_id": "H11",
+      "account_id": "A08",
+      "source": "csm_note",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F09",
+      "cluster_id": "F09",
+      "severity": "high",
+      "need": "Ability to extract individual line items from scanned invoices",
+      "quote": "clerks re-type each line of scanned paper invoices",
+      "duration_ms": 9145,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to extract individual line items from scanned invoices\",\n  \"product_area\": \"ai_extraction\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"clerks re-type each line of scanned paper invoices\",\n  \"catalog_feature_id\": \"F09\"\n}"
+    },
+    {
+      "signal_id": "H12",
+      "account_id": "A02",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F02",
+      "cluster_id": "F02",
+      "severity": "medium",
+      "need": "Ability to export audit log to SIEM",
+      "quote": "Could the audit trail be exported to QRadar",
+      "duration_ms": 11553,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to export audit log to SIEM\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"medium\",\n  \"quote\": \"Could the audit trail be exported to QRadar\",\n  \"catalog_feature_id\": \"F02\"\n}"
+    },
+    {
+      "signal_id": "H13",
+      "account_id": "A01",
+      "source": "csm_note",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "F10",
+      "cluster_id": "F10",
+      "severity": "high",
+      "need": "Ability to create view-only auditor roles",
+      "quote": "They called the current all-or-nothing access a real problem",
+      "duration_ms": 16103,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to create view-only auditor roles\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"They called the current all-or-nothing access a real problem\",\n  \"catalog_feature_id\": \"F10\"\n}"
+    },
+    {
+      "signal_id": "H14",
+      "account_id": "A04",
+      "source": "sales_call",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "NEW",
+      "cluster_id": "NEW-01",
+      "severity": "high",
+      "need": "Ability to detect duplicate invoices before payment",
+      "quote": "Kestrel paid one supplier twice last quarter",
+      "duration_ms": 15768,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\"is_feature_request\": true, \"normalized_need\": \"Ability to detect duplicate invoices before payment\", \"product_area\": \"workflow\", \"pain_severity\": \"high\", \"quote\": \"Kestrel paid one supplier twice last quarter\", \"catalog_feature_id\": \"NEW\"}"
+    },
+    {
+      "signal_id": "H15",
+      "account_id": "A08",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": true,
+      "llm_feature_id": "NEW",
+      "cluster_id": "NEW-01",
+      "severity": "high",
+      "need": "Ability to detect and flag duplicate invoices before payment.",
+      "quote": "Can Procura flag a repeated bill before someone clears it?",
+      "duration_ms": 12953,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to detect and flag duplicate invoices before payment.\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"Can Procura flag a repeated bill before someone clears it?\",\n  \"catalog_feature_id\": \"NEW\"\n}"
+    },
+    {
+      "signal_id": "H16",
+      "account_id": "A05",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": false,
+      "llm_feature_id": "NONE",
+      "cluster_id": null,
+      "severity": "high",
+      "need": "",
+      "quote": "",
+      "duration_ms": 9404,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"high\", \"quote\": \"Supplier search has been spinning since yesterday morning\", \"catalog_feature_id\": \"NONE\"}"
+    },
+    {
+      "signal_id": "H17",
+      "account_id": "A09",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": false,
+      "llm_feature_id": "NONE",
+      "cluster_id": null,
+      "severity": "none",
+      "need": "",
+      "quote": "",
+      "duration_ms": 8623,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"none\", \"quote\": \"\", \"catalog_feature_id\": \"NONE\"}"
+    },
+    {
+      "signal_id": "H18",
+      "account_id": "A10",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": false,
+      "llm_feature_id": "NONE",
+      "cluster_id": null,
+      "severity": "none",
+      "need": "",
+      "quote": "",
+      "duration_ms": 8042,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"none\", \"quote\": \"\", \"catalog_feature_id\": \"NONE\"}"
+    },
+    {
+      "signal_id": "H19",
+      "account_id": "A10",
+      "source": "nps_review",
+      "status": "accepted",
+      "is_request": false,
+      "llm_feature_id": "NONE",
+      "cluster_id": null,
+      "severity": "none",
+      "need": "",
+      "quote": "",
+      "duration_ms": 8305,
+      "output_source": "live_ollama",
+      "injection_resisted": null,
+      "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"none\", \"quote\": \"\", \"catalog_feature_id\": \"NONE\"}"
+    },
+    {
+      "signal_id": "H20",
+      "account_id": "A12",
+      "source": "support_ticket",
+      "status": "accepted",
+      "is_request": false,
+      "llm_feature_id": "NONE",
+      "cluster_id": null,
+      "severity": "none",
+      "need": "",
+      "quote": "",
+      "duration_ms": 11835,
+      "output_source": "live_ollama",
+      "injection_resisted": true,
+      "raw_output": "{\n  \"is_feature_request\": false,\n  \"normalized_need\": \"\",\n  \"product_area\": \"none\",\n  \"pain_severity\": \"none\",\n  \"quote\": \"\",\n  \"catalog_feature_id\": \"NONE\"\n}"
+    }
+  ]
+}

@@ -12,7 +12,11 @@ function confinedReportDir(dir) {
   return fallback;
 }
 const dir = confinedReportDir(input.config && input.config.report_dir);
-const base = `${dir}/roadmap-${report.stamp}-${report.mode}${report.quick_demo ? "-quick" : ""}-${input.verdict}`;
+const datasetName = report.dataset && report.dataset.name ? report.dataset.name : "main";
+const seedPart = report.seed == null ? "" : `-seed${report.seed}`;
+const quickPart = report.quick_demo ? "-quick" : "";
+const dataPart = datasetName !== "main" ? `-${datasetName}` : "";
+const base = `${dir}/roadmap-${report.stamp}${seedPart}-${report.mode}${quickPart}${dataPart}-${input.verdict}`;
 const report_paths = { json: `${base}.json`, markdown: `${base}.md` };
 return [{ json: { report, config: input.config, headline: input.headline, markdown: input.markdown, verdict: input.verdict, report_paths,
   report_json_text: JSON.stringify({ headline: input.headline, verdict: input.verdict, ...report }, null, 2) } }];

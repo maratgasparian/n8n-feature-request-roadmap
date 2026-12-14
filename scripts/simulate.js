@@ -1,7 +1,13 @@
 // Offline simulation of the n8n workflow wiring (mock mode only). Usage: node simulate.js [--quick] [--noisy] [--md]
 const { runNode } = require("./bundle");
 const args = process.argv.slice(2);
-const body = { llm_mode: "mock", quick_demo: args.includes("--quick"), simulate_noisy_extraction: args.includes("--noisy") };
+function flagValue(name) {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+}
+const body = { llm_mode: flagValue("--llm-mode") || "mock", quick_demo: args.includes("--quick"), simulate_noisy_extraction: args.includes("--noisy") };
+if (flagValue("--dataset")) body.dataset = flagValue("--dataset");
+if (flagValue("--seed") != null) body.seed = Number(flagValue("--seed"));
 const nodes = {};
 const put = (n, items) => (nodes[n] = items);
 put("Run Now", [{ json: {} }]);

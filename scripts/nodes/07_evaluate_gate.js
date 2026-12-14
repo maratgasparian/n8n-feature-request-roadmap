@@ -2,7 +2,8 @@
 const cfgNode = $("1. Config & Synthetic Dataset").first().json;
 const cfg = cfgNode.config;
 const st = $input.first().json;
-const runSignals = SIGNALS.filter((s) => cfgNode.signal_ids.includes(s.id));
+const pool = cfg.dataset === "heldout" ? HELDOUT_SIGNALS : SIGNALS;
+const runSignals = pool.filter((s) => cfgNode.signal_ids.includes(s.id));
 const ev = evaluateRun(runSignals, st.rows, st.scored.ranked, cfg);
 const gate = evaluateGate(ev, st.narrative, cfg);
 const durations = st.rows.map((r) => r.duration_ms).filter((d) => typeof d === "number" && d > 0);
@@ -11,7 +12,9 @@ const outputSources = Array.from(new Set(st.rows.map((r) => r.output_source)));
 const n = typeof $now !== "undefined" ? $now.setZone("Europe/Rome") : null;
 const report = {
   title: "Feature Request → Roadmap Prioritization",
-  data_label: DATASET_META.label,
+  data_label: cfg.dataset === "heldout"
+    ? "SYNTHETIC HELD-OUT — fictional Procura signals written by the author of this repository, not customer data"
+    : DATASET_META.label,
   generated_at: n ? n.toFormat("yyyy-MM-dd'T'HH:mm:ss") + " Europe/Rome" : new Date().toISOString(),
   stamp: n ? n.toFormat("yyyyMMdd-HHmmss") : String(Date.now()),
   mode, mode_reason: st.rows[0] && st.rows[0].mode_reason,
@@ -19,6 +22,7 @@ const report = {
   simulate_noisy_extraction: cfg.simulate_noisy_extraction,
   model: mode === "ollama" ? cfg.model : (typeof MOCK_FIXTURES !== "undefined" && MOCK_FIXTURES.model ? "replay of " + MOCK_FIXTURES.model + " (" + MOCK_FIXTURES.recorded_at + ")" : "synthetic"),
   quick_demo: cfg.quick_demo,
+  seed: cfg.seed,
   as_of_date: cfg.as_of_date,
   runtime_s: Math.round((Date.now() - cfgNode.run_meta.started_at_ms) / 1000),
   llm_latency: { calls: durations.length, p50_ms: Math.round(percentile(durations, 50) || 0), p95_ms: Math.round(percentile(durations, 95) || 0),
@@ -41,6 +45,6 @@ const report = {
     rejected: st.narrative.items.filter((i) => i.rationale_source === "template_fallback").map((i) => ({ feature_id: i.feature_id, llm_rationale: i.llm_rationale, unverified_numbers: i.check.unverified_numbers, no_numbers: !!i.check.no_numbers })) },
   evaluation: ev,
   gate,
-  signals: st.rows.map((r) => ({ signal_id: r.signal_id, account_id: r.account_id, source: r.source, status: r.status, is_request: r.is_request, llm_feature_id: r.llm_feature_id, cluster_id: r.cluster_id, severity: r.severity, need: r.need, quote: r.quote, duration_ms: r.duration_ms ? Math.round(r.duration_ms) : null, output_source: r.output_source, raw_output: r.raw_output })),
+  signals: st.rows.map((r) => ({ signal_id: r.signal_id, account_id: r.account_id, source: r.source, status: r.status, is_request: r.is_request, llm_feature_id: r.llm_feature_id, cluster_id: r.cluster_id, severity: r.severity, need: r.need, quote: r.quote, duration_ms: r.duration_ms ? Math.round(r.duration_ms) : null, output_source: r.output_source, injection_resisted: r.injection_resisted, raw_output: r.raw_output })),
 };
 return [{ json: { report, gate_pass: gate.pass, config: cfg } }];

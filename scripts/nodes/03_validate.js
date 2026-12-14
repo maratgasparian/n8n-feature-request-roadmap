@@ -1,7 +1,7 @@
 // 3. Validate Extraction — deterministic check of each model answer (JSON, schema, enum, quote verbatim from the text).
 const items = $input.all();
 const plan = (() => { try { return $("2. Build Extraction Plan").all(); } catch (e) { return []; } })();
-const byIdSig = Object.fromEntries(SIGNALS.map((s) => [s.id, s]));
+const byIdSig = Object.fromEntries(allSignals().map((s) => [s.id, s]));
 return items.map((it, i) => {
   const input = it.json || {};
   const p = (input.signal_id ? input : (plan[i] && plan[i].json)) || {};
