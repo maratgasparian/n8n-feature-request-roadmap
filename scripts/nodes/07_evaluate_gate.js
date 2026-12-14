@@ -11,9 +11,9 @@ const mode = st.rows[0] ? st.rows[0].mode : "unknown";
 const outputSources = Array.from(new Set(st.rows.map((r) => r.output_source)));
 const n = typeof $now !== "undefined" ? $now.setZone("Europe/Rome") : null;
 const report = {
-  title: "Feature Request → Roadmap Prioritization",
+  title: "Feature request to roadmap prioritization",
   data_label: cfg.dataset === "heldout"
-    ? "SYNTHETIC HELD-OUT — fictional Procura signals written by the author of this repository, not customer data"
+    ? "SYNTHETIC HELD-OUT. Fictional Procura signals written by the author of this repository, not customer data"
     : DATASET_META.label,
   generated_at: n ? n.toFormat("yyyy-MM-dd'T'HH:mm:ss") + " Europe/Rome" : new Date().toISOString(),
   stamp: n ? n.toFormat("yyyyMMdd-HHmmss") : String(Date.now()),

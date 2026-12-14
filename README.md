@@ -4,7 +4,7 @@
 
 A local n8n pipeline reads these signals (tickets, call notes, NPS, CSM notes, all written for the dataset) and builds a ranked list. The model proposes. Code decides: the quote, the dictionary, the clusters, adapted RICE, the number check, the quality gate.
 
-The model only reads text and drafts a sentence. Unit tests: `node scripts/test_logic.js` (279 assertions).
+The model only reads text and drafts a sentence. Unit tests: `node scripts/test_logic.js` (290 assertions).
 
 The main-set figures are live runs of `qwen2.5:14b` at temperature 0. Seed 42 is the run in [One run](#one-run). Seeds 7 and 99 are in [Stability across seeds](#stability-across-seeds). A separate set of 20 signals, written by the author, is in [Held-out set](#held-out-set). The offline mock and the noisy mock replay the main set.
 
@@ -13,6 +13,8 @@ The main-set figures are live runs of `qwen2.5:14b` at temperature 0. Seed 42 is
 ![Quality gate and top 10 from the 3 Dec 2026 live report, seed 42](examples/report-20261203-seed42.png)
 
 Top of [`examples/roadmap-20261203-105848-ollama-roadmap_ready.md`](./examples/roadmap-20261203-105848-ollama-roadmap_ready.md): 40 signals, seed 42, 426 s.
+
+Replace this picture after the next live main-set run at seed 42, using that new report. This file is the 3 Dec 2026 run, and it still shows Spearman as a percent.
 
 **Mock and noisy mock: NEEDS PM REVIEW.** Mock fails only because the recorded rationales contain no numbers (`narrative_numbers_verified` 0/10). The other blockers of that run pass; severity 59.4% stays a WARNING. Noisy fails quotes (88.6%), cluster accuracy (83.3%), Spearman (0.776), pairwise F1 (86.2%), prompt injection, and narrative (0/10).
 
@@ -55,7 +57,7 @@ These four were not run for the narrative prompt. The figures above are still th
 ./scripts/run_cli.sh --dataset heldout --seed 42 --llm-mode ollama
 ```
 
-Without n8n: `node scripts/test_logic.js` (279 assertions) and `node scripts/simulate.js` (`--noisy`, `--md`, `--dataset heldout`, `--seed`).
+Without n8n: `node scripts/test_logic.js` (290 assertions) and `node scripts/simulate.js` (`--noisy`, `--md`, `--dataset heldout`, `--seed`).
 
 ## Flow
 
@@ -247,7 +249,7 @@ That is a blocker getting worse, so the rubric change was reverted. The held-out
 - `scripts/report.js`: Markdown
 - `scripts/mock_fixtures.js`: the recorded live extraction used by mock
 - `scripts/nodes/*.js`: node code
-- `scripts/test_logic.js`: 279 assertions. `scripts/simulate.js`: offline mock
+- `scripts/test_logic.js`: 290 assertions. `scripts/simulate.js`: offline mock
 - `scripts/cli_options.js`: flags for the headless runner
 - `scripts/build_and_upload.py`: build into local n8n. The API key is not printed
 - `scripts/record_fixtures.py`: re-record mock from an execution

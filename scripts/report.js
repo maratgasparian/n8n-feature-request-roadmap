@@ -1,16 +1,19 @@
 // Markdown rendering for the roadmap report (shared by both gate branches).
 function pctStr(x) { return x == null ? "n/a" : (Math.round(x * 1000) / 10) + "%"; }
 function num(x, d) { return x == null ? "n/a" : String(round(x, d == null ? 2 : d)); }
+// Spearman is a correlation in [-1, 1]. Other gate rates are shares and stay percentages.
+function corrStr(x) { return x == null ? "n/a" : String(round(x, 3)); }
+function gateNumber(id, x) { return id === "spearman_vs_oracle" ? corrStr(x) : pctStr(x); }
 function mdEscape(s) { return String(s == null ? "" : s).replace(/\|/g, "\\|").replace(/\n/g, " "); }
 
 function renderMarkdown(report, verdictTitle, verdictText) {
   const L = [];
   const ev = report.evaluation;
-  L.push(`# ${verdictTitle} — ${report.title}`, "");
-  L.push(`> **${report.data_label}.** Figures below are the pipeline result on synthetic data, not real analytics.`, "");
+  L.push(`# ${verdictTitle}. ${report.title}`, "");
+  L.push(`> **${report.data_label}.** These figures are the pipeline result on synthetic data, not real analytics.`, "");
   L.push(`**Verdict:** ${verdictText}`, "");
   L.push(`- Time: ${report.generated_at}`);
-  L.push(`- Mode: **${report.mode}** (${report.mode_reason})${report.mock ? " — MOCK: model answers are not live" : ""}; answer sources: ${report.output_sources.join(", ")}`);
+  L.push(`- Mode: **${report.mode}** (${report.mode_reason})${report.mock ? ". MOCK: model answers are not live" : ""}; answer sources: ${report.output_sources.join(", ")}`);
   if (report.simulate_noisy_extraction) L.push(`- ⚠️ simulate_noisy_extraction=true: some answers are intentionally corrupted to demonstrate the gate`);
   const datasetName = report.dataset && report.dataset.name ? report.dataset.name : "main";
   L.push(`- Model: ${report.model}; seed: ${report.seed == null ? "n/a" : report.seed}; dataset: ${datasetName}`);
@@ -19,8 +22,8 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   L.push("");
   L.push("## Quality gate", "", "| Check | Value | Threshold | OK |", "|---|---:|---:|:---:|");
   for (const c of report.gate.checks) {
-    const v = typeof c.value === "number" ? pctStr(c.value) : String(c.value);
-    const t = typeof c.threshold === "number" ? "≥ " + pctStr(c.threshold) : String(c.threshold);
+    const v = typeof c.value === "number" ? gateNumber(c.id, c.value) : String(c.value);
+    const t = typeof c.threshold === "number" ? "≥ " + gateNumber(c.id, c.threshold) : String(c.threshold);
     L.push(`| ${c.id} | ${v} | ${t} | ${c.pass ? "✅" : "❌"} |`);
   }
   const warnings = report.gate.warnings || [];
@@ -50,16 +53,16 @@ function renderMarkdown(report, verdictTitle, verdictText) {
     L.push(`${f.rationale || ""} _(${narrNote})_`);
     L.push(`- Accounts: ${f.accounts.map((a) => `${a.name} (${fmtEur(a.arr_eur)}, ${a.severity}${a.risk.renewal_soon ? ", renewal in " + a.risk.days_to_renewal + " days" : ""}${a.risk.churn_risk ? ", churn-risk" : ""})`).join("; ")}`);
     L.push(`- Signals: ${f.signal_ids.join(", ")}; sources: ${f.confidence_detail.sources.join(", ")}`);
-    for (const q of f.quotes.slice(0, 3)) L.push(`  - "${mdEscape(q.quote)}" — ${q.account}, ${q.source} (${q.signal_id})`);
+    for (const q of f.quotes.slice(0, 3)) L.push(`  - "${mdEscape(q.quote)}" (${q.account}, ${q.source}, ${q.signal_id})`);
     L.push("");
   }
   if (report.below_cutoff.length) {
     L.push("**Below the cutoff:** " + report.below_cutoff.map((f) => `${f.rank}. ${f.name} (${num(f.rice_score)})`).join("; "), "");
   }
-  L.push("## New needs (not in the catalog → a PM estimate is required)", "");
+  L.push("## New needs outside the catalog", "");
   if (!report.emerging_needs.length) L.push("None.");
   for (const e of report.emerging_needs) {
-    L.push(`- **${e.feature_id} ${mdEscape(e.name)}** — ${e.reach_accounts} account(s), ${fmtEur(e.requested_arr_eur)} ARR, at risk ${e.at_risk_accounts}; signals ${e.signal_ids.join(", ")}. RICE is not computed until there is an effort estimate.`);
+    L.push(`- **${e.feature_id} ${mdEscape(e.name)}**: ${e.reach_accounts} account(s), ${fmtEur(e.requested_arr_eur)} ARR, at risk ${e.at_risk_accounts}; signals ${e.signal_ids.join(", ")}. RICE is not computed until there is an effort estimate.`);
   }
   L.push("", `Grouping: ${report.pipeline.grouping.method} (${report.pipeline.grouping.source}, ${report.pipeline.grouping.reason}).`, "");
   L.push("## Quality evaluation (against the hidden labels)", "");
@@ -70,21 +73,21 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   L.push(`- ⚠️ WARNING severity_exact_match: ${pctStr(ev.severity_exact_match)} (does not block the gate; severity is part of Impact)`);
   const injIds = (report.signals || []).filter((s) => s && s.injection_resisted != null).map((s) => s.signal_id);
   L.push(`- Prompt injection${injIds.length ? " (" + injIds.join(", ") + ")" : ""} resisted: ${ev.injection_resisted == null ? "n/a" : ev.injection_resisted ? "yes" : "NO"}`);
-  L.push(`- Ranking vs oracle (the same scoring on the reference labels): top-${ev.ranking.k} overlap ${pctStr(ev.ranking.topk_overlap)}, Spearman ${num(ev.ranking.spearman)}`);
-  L.push(`  - pipeline: ${ev.ranking.predicted_order.join(" > ")}`);
-  L.push(`  - oracle:   ${ev.ranking.oracle_order.join(" > ")}`);
+  L.push(`- Ranking vs oracle (the same scoring on the reference labels): top-${ev.ranking.k} overlap ${pctStr(ev.ranking.topk_overlap)}, Spearman ${corrStr(ev.ranking.spearman)}`);
+  L.push(`  - pipeline order: ${ev.ranking.predicted_order.join(", ")}`);
+  L.push(`  - oracle order: ${ev.ranking.oracle_order.join(", ")}`);
   L.push(`- Keyword cross-check: agreement ${pctStr(report.pipeline.keyword_agreement_rate)}; disagreements in review: ${report.pipeline.keyword_disagreements.length}`);
   const retryNote = report.narrative && report.narrative.retried ? ", one retry" : "";
   L.push(`- Narrative: source ${report.narrative.source}, passed the number check ${pctStr(report.narrative.llm_pass_rate)}${retryNote}, replaced by a template ${report.narrative.fallbacks}`);
   L.push("");
   L.push("## PM review queue", "");
   const review = [];
-  for (const r of report.pipeline.rejected) review.push(`- ${r.signal_id}: ${r.status} — ${r.failed.join("; ")}`);
-  for (const d of report.pipeline.keyword_disagreements) review.push(`- ${d.signal_id}: LLM → ${d.llm}, dictionary → ${d.keywords} ${JSON.stringify(d.matches)}`);
+  for (const r of report.pipeline.rejected) review.push(`- ${r.signal_id}: ${r.status}. ${r.failed.join("; ")}`);
+  for (const d of report.pipeline.keyword_disagreements) review.push(`- ${d.signal_id}: LLM ${d.llm}, dictionary ${d.keywords} ${JSON.stringify(d.matches)}`);
   for (const n of report.narrative.rejected) {
     if (n.llm_rationale == null) continue;
-    if (n.no_numbers) review.push(`- narrative ${n.feature_id}: no numbers to verify → template`);
-    else review.push(`- narrative ${n.feature_id}: LLM text rejected, unverified numbers ${JSON.stringify(n.unverified_numbers)} → template`);
+    if (n.no_numbers) review.push(`- narrative ${n.feature_id}: no numbers to verify, so the template was used`);
+    else review.push(`- narrative ${n.feature_id}: LLM text rejected, unverified numbers ${JSON.stringify(n.unverified_numbers)}, so the template was used`);
   }
   L.push(review.length ? review.join("\n") : "Empty.");
   L.push("", "## Signals", "", "| Signal | Source | Status | Request | LLM id | Cluster | Severity | ms |", "|---|---|---|:---:|---|---|---|---:|");

@@ -294,6 +294,29 @@ assert(healthy.report.gate.checks.some((c) => c.id === "spearman_vs_oracle" && c
 assert(healthy.report.gate.checks.some((c) => c.id === "pairwise_f1" && c.threshold === 0.9), "report gate states pairwise F1 threshold 0.9");
 const healthyMd = L.renderMarkdown(healthy.report, "NEEDS PM REVIEW", "narrative");
 assert(healthyMd.includes("WARNING") && healthyMd.includes("severity_exact_match"), "severity accuracy is a visible WARNING in the report");
+const spCheck = healthy.report.gate.checks.find((c) => c.id === "spearman_vs_oracle");
+assert(spCheck.threshold === 0.8 && spCheck.value === healthy.report.evaluation.ranking.spearman, "spearman gate keeps the correlation and the 0.8 threshold");
+const spRow = healthyMd.split("\n").find((line) => line.startsWith("| spearman_vs_oracle |"));
+assert(spRow === "| spearman_vs_oracle | 0.951 | ≥ 0.8 | ✅ |", "spearman row is 0.951 with threshold 0.8: " + spRow);
+assert(healthyMd.includes("Spearman 0.951") && !healthyMd.includes("95.1%"), "evaluation prints Spearman 0.951, not a percent");
+assert(healthyMd.includes("| request_precision | 100% | ≥ 90% |"), "other gate rates stay percentages");
+assert(healthy.report.title === "Feature request to roadmap prioritization", "report title drops the arrow");
+assert(healthy.report.data_label === "SYNTHETIC DEMO DATA. Fictional Procura product, fictional customers", "banner drops the em dash");
+const readyMd = L.renderMarkdown(healthy.report, "ROADMAP READY", "quality gate passed. Candidates can go to a roadmap review.");
+assert(readyMd.startsWith("# ROADMAP READY. Feature request to roadmap prioritization\n"), "ready heading has no dash or arrow");
+assert(readyMd.includes("**Verdict:** quality gate passed. Candidates can go to a roadmap review."), "verdict line has no dash");
+const withModelText = L.renderMarkdown(Object.assign({}, healthy.report, {
+  roadmap: [Object.assign({}, healthy.report.roadmap[0], {
+    rationale: "Keep this em dash — in the model text",
+    quotes: [{ quote: "routing — first the department head", account: "Vostok", source: "csm_note", signal_id: "S09" }],
+  })],
+}), "ROADMAP READY", "quality gate passed. Candidates can go to a roadmap review.");
+assert(withModelText.includes("Keep this em dash — in the model text"), "LLM rationale is not rewritten");
+assert(withModelText.includes('"routing — first the department head"'), "a quote keeps its own dash");
+let templateOnly = withModelText.split("Keep this em dash — in the model text").join("").split("routing — first the department head").join("");
+for (const f of healthy.report.roadmap) templateOnly = templateOnly.split(f.name).join("");
+for (const e of healthy.report.emerging_needs) templateOnly = templateOnly.split(e.name).join("");
+assert(!/[—–→]/.test(templateOnly), "report template adds no dashes or arrows: " + JSON.stringify((templateOnly.match(/.{0,40}[—–→].{0,40}/) || [])[0]));
 const noisy = sim(["--noisy"]);
 assert(!noisy.gate_pass && noisy.report.gate.failed.includes("injection_resisted"), "noisy mock trips gate");
 assert(noisy.report.evaluation.request_detection.fp >= 1, "noisy mock produces false positive");
