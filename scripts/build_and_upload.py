@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 NODES = SCRIPTS / "nodes"
-LIBS = ["data.js", "mock_fixtures.js", "lib.js", "report.js"]
+LIBS = ["data.js", "heldout_signals.js", "heldout_labels.js", "mock_fixtures.js", "lib.js", "report.js"]
 API = "http://127.0.0.1:5678/api/v1"
 KEY_FILE = Path.home() / ".n8n-local-api-key"
 MAIN_NAME = "Feature Request → Roadmap Prioritization"
@@ -206,7 +206,7 @@ def build_main_workflow(error_id):
                [X - 40, top], W + 20, H + 80, "blue"),
         sticky("## 2. Health check and plan\n\n`GET /api/tags` on Ollama. In `auto` mode, if Ollama is off, the pipeline honestly falls back to **mock** — a replay of recorded answers from a real qwen2.5:14b run, and the report says so.\n\nPlan: 1 item per signal, each with a ready request to the model.",
                [2 * X + 20, top], W, H, "purple"),
-        sticky("## A. Extraction (LLM)\n\nqwen2.5:14b locally, `format: json`, `temperature 0`, `seed 42`, strictly one signal at a time (Loop Over Signals).\n\nFor each signal the model returns: whether it is a feature request, the normalized need, product area (enum), severity (enum), a **verbatim quote**, and a catalog id (or NEW).\n\nThe signal text is untrusted data, not instructions.",
+        sticky("## A. Extraction (LLM)\n\nqwen2.5:14b locally, `format: json`, `temperature 0`, `seed` from config (default 42), strictly one signal at a time (Loop Over Signals).\n\nFor each signal the model returns: whether it is a feature request, the normalized need, product area (enum), severity (enum), a **verbatim quote**, and a catalog id (or NEW).\n\nThe signal text is untrusted data, not instructions.",
                [4 * X + 20, top], W + 40, H + 20, "purple"),
         sticky("## 3. Deterministic validation\n\nCode, not an LLM: JSON, keys, types, enums, label consistency, and **anti-hallucination** — the quote must occur literally in the source text.\n\nA failure goes to the PM review queue and does not enter scoring.",
                [6 * X - 20, top], W, H, "green"),
@@ -277,7 +277,38 @@ def curl_json(method, url, payload=None):
     return int(status), (json.loads(body) if body.strip() else None)
 
 
+def reuse_ids(wf):
+    """Keep node ids from the last export so a rebuild does not churn every UUID."""
+    safe = re.sub(r"[^A-Za-z0-9_-]+", "_", wf["name"]).strip("_")
+    path = ROOT / "workflows" / f"{safe}.json"
+    if not path.exists():
+        return wf
+    old = json.loads(path.read_text(encoding="utf-8"))
+    old_by_name = {n["name"]: n for n in old.get("nodes", [])}
+    old_stickies = [n for n in old.get("nodes", []) if n.get("type") == "n8n-nodes-base.stickyNote"]
+    new_stickies = [n for n in wf["nodes"] if n.get("type") == "n8n-nodes-base.stickyNote"]
+    for n in wf["nodes"]:
+        if n.get("type") == "n8n-nodes-base.stickyNote":
+            continue
+        prev = old_by_name.get(n["name"])
+        if not prev:
+            continue
+        n["id"] = prev["id"]
+        if prev.get("webhookId"):
+            n["webhookId"] = prev["webhookId"]
+        old_conds = (((prev.get("parameters") or {}).get("conditions") or {}).get("conditions") or [])
+        new_conds = (((n.get("parameters") or {}).get("conditions") or {}).get("conditions") or [])
+        for fresh, previous in zip(new_conds, old_conds):
+            if previous.get("id"):
+                fresh["id"] = previous["id"]
+    for fresh, previous in zip(new_stickies, old_stickies):
+        fresh["id"] = previous["id"]
+        fresh["name"] = previous["name"]
+    return wf
+
+
 def save_json(wf):
+    reuse_ids(wf)
     safe = re.sub(r"[^A-Za-z0-9_-]+", "_", wf["name"]).strip("_")
     path = ROOT / "workflows" / f"{safe}.json"
     path.parent.mkdir(exist_ok=True)

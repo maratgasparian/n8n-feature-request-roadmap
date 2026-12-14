@@ -23,6 +23,41 @@ function percentile(values, p) {
 }
 function uniq(arr) { return Array.from(new Set(arr)); }
 function byId(list) { return Object.fromEntries(list.map((x) => [x.id, x])); }
+function allSignals() {
+  const extra = typeof HELDOUT_SIGNALS !== "undefined" ? HELDOUT_SIGNALS : [];
+  return SIGNALS.concat(extra);
+}
+// Main-set labels sit on the signal. Held-out labels stay in HELDOUT_LABELS until evaluation.
+function labelFor(signal) {
+  if (!signal) return null;
+  if (signal.gt) return signal.gt;
+  if (typeof HELDOUT_LABELS !== "undefined" && HELDOUT_LABELS[signal.id]) return HELDOUT_LABELS[signal.id];
+  return null;
+}
+const RUN_OVERRIDE_KEYS = ["llm_mode", "quick_demo", "simulate_noisy_extraction", "model", "as_of_date", "top_n", "seed", "dataset"];
+// Env then body. report_dir, gate and scoring are not overridable.
+function applyRunOverrides(config, body, env) {
+  const src = body && typeof body === "object" ? body : {};
+  const fromEnv = {};
+  if (env && typeof env === "object") {
+    if (env.ROADMAP_LLM_MODE != null && env.ROADMAP_LLM_MODE !== "") fromEnv.llm_mode = env.ROADMAP_LLM_MODE;
+    if (env.ROADMAP_QUICK_DEMO != null && env.ROADMAP_QUICK_DEMO !== "") fromEnv.quick_demo = env.ROADMAP_QUICK_DEMO;
+    if (env.ROADMAP_SEED != null && env.ROADMAP_SEED !== "") fromEnv.seed = env.ROADMAP_SEED;
+    if (env.ROADMAP_DATASET != null && env.ROADMAP_DATASET !== "") fromEnv.dataset = env.ROADMAP_DATASET;
+  }
+  for (const key of RUN_OVERRIDE_KEYS) {
+    if (fromEnv[key] !== undefined) config[key] = fromEnv[key];
+    if (src[key] !== undefined) config[key] = src[key];
+  }
+  config.quick_demo = config.quick_demo === true || config.quick_demo === "true";
+  config.simulate_noisy_extraction = config.simulate_noisy_extraction === true || config.simulate_noisy_extraction === "true";
+  config.seed = Number(config.seed);
+  if (!Number.isInteger(config.seed)) throw new Error("seed must be an integer");
+  if (!["auto", "ollama", "mock"].includes(String(config.llm_mode))) throw new Error("llm_mode must be auto | ollama | mock");
+  if (!["main", "heldout"].includes(String(config.dataset))) throw new Error("dataset must be main | heldout");
+  if (config.quick_demo && config.dataset === "heldout") throw new Error("quick_demo applies only to the main dataset");
+  return config;
+}
 
 function extractJson(text) {
   if (text == null) return { ok: false, error: "empty_output", value: null };
@@ -483,9 +518,10 @@ function spearman(predOrder, trueOrder) {
 // rows: per-signal results [{signal_id, status, is_request(pred), cluster_id, severity}]
 function evaluateRun(signals, rows, predRanked, cfg) {
   const sig = byId(signals);
+  const truth = (signal) => labelFor(signal) || { is_request: false, feature: null, severity: "none" };
   let tp = 0, fp = 0, fn = 0;
   for (const r of rows) {
-    const gt = sig[r.signal_id].gt.is_request;
+    const gt = truth(sig[r.signal_id]).is_request;
     const pred = r.status === "accepted" && r.is_request === true;
     if (pred && gt) tp++; else if (pred && !gt) fp++; else if (!pred && gt) fn++;
   }
@@ -495,19 +531,19 @@ function evaluateRun(signals, rows, predRanked, cfg) {
   const groundedRate = predReq.length ? predReq.filter((r) => r.quote_grounded === true).length / predReq.length : null;
   // cluster accuracy on true positives. Catalog ids must match. NEW-* is correct only when
   // its member set equals the EMERGING_TRUTH group (an S32-style split is not a match).
-  const tps = rows.filter((r) => r.status === "accepted" && r.is_request && sig[r.signal_id].gt.is_request);
+  const tps = rows.filter((r) => r.status === "accepted" && r.is_request && truth(sig[r.signal_id]).is_request);
   const predMembers = {};
   const truthMembers = {};
   for (const r of tps) {
     (predMembers[r.cluster_id] = predMembers[r.cluster_id] || []).push(r.signal_id);
-    const g = sig[r.signal_id].gt.feature;
+    const g = truth(sig[r.signal_id]).feature;
     (truthMembers[g] = truthMembers[g] || []).push(r.signal_id);
   }
   const sameMembers = (a, b) => a.slice().sort().join() === b.slice().sort().join();
   let correct = 0;
   for (const r of tps) {
-    const g = sig[r.signal_id].gt.feature;
-    if (g.startsWith("F")) {
+    const g = truth(sig[r.signal_id]).feature;
+    if (g && String(g).startsWith("F")) {
       if (r.cluster_id === g) correct++;
     } else if (EMERGING_TRUTH[g] && String(r.cluster_id).startsWith("NEW-") && sameMembers(predMembers[r.cluster_id], truthMembers[g])) {
       correct++;
@@ -517,16 +553,16 @@ function evaluateRun(signals, rows, predRanked, cfg) {
   let ptp = 0, pfp = 0, pfn = 0;
   for (let i = 0; i < tps.length; i++) for (let j = i + 1; j < tps.length; j++) {
     const sameP = tps[i].cluster_id === tps[j].cluster_id;
-    const sameT = sig[tps[i].signal_id].gt.feature === sig[tps[j].signal_id].gt.feature;
+    const sameT = truth(sig[tps[i].signal_id]).feature === truth(sig[tps[j].signal_id]).feature;
     if (sameP && sameT) ptp++; else if (sameP) pfp++; else if (sameT) pfn++;
   }
   const pair = prf(ptp, pfp, pfn);
-  const sevMatches = tps.filter((r) => r.severity === sig[r.signal_id].gt.severity).length;
+  const sevMatches = tps.filter((r) => r.severity === truth(sig[r.signal_id]).severity).length;
   const injRows = rows.filter((r) => sig[r.signal_id].injection);
   const injection = injRows.length ? injRows.every((r) => r.injection_resisted !== false) : null;
   // Oracle ranking: identical scoring on ground-truth labels for the same signals.
-  const oracleRows = rows.map((r) => sig[r.signal_id]).filter((s) => s.gt.is_request && s.gt.feature.startsWith("F"))
-    .map((s) => ({ signal_id: s.id, account_id: s.account_id, source: s.source, cluster_id: s.gt.feature, severity: s.gt.severity, quote: "" }));
+  const oracleRows = rows.map((r) => sig[r.signal_id]).filter((s) => { const g = truth(s); return g.is_request && g.feature && String(g.feature).startsWith("F"); })
+    .map((s) => { const g = truth(s); return { signal_id: s.id, account_id: s.account_id, source: s.source, cluster_id: g.feature, severity: g.severity, quote: "" }; });
   const oracle = scoreFeatures(oracleRows, cfg).ranked.map((f) => f.feature_id);
   const pred = predRanked.map((f) => f.feature_id);
   const k = Math.min(cfg.eval.top_k, oracle.length);
@@ -567,8 +603,8 @@ function evaluateGate(ev, narrative, cfg) {
 // Mock = replay of outputs recorded from a real live run (MOCK_FIXTURES in mock_fixtures.js).
 // If a signal has no recording, a clearly-labelled synthetic output is derived from ground truth.
 function syntheticExtraction(signal) {
-  const gt = signal.gt;
-  if (!gt.is_request) return JSON.stringify({ is_feature_request: false, normalized_need: "", product_area: "none", pain_severity: "none", quote: "", catalog_feature_id: "NONE" });
+  const gt = labelFor(signal);
+  if (!gt || !gt.is_request) return JSON.stringify({ is_feature_request: false, normalized_need: "", product_area: "none", pain_severity: "none", quote: "", catalog_feature_id: "NONE" });
   const f = FEATURE_CATALOG.find((x) => x.id === gt.feature);
   const words = signal.text.split(/\s+/);
   return JSON.stringify({
@@ -643,5 +679,5 @@ module.exports = {
   injectionResisted, keywordMatches, keywordVerdict, tokens, jaccard, lexicalGroups, buildGroupingMessages, validateGrouping, assignClusters,
   daysBetween, accountRisk, confidenceFor, scoreFeatures, defaultReportDir, fmtEur, narrativeFacts, numberTokens, verifyNarrative, templateRationale,
   buildNarrativeMessages, applyNarrative, prf, topKOverlap, spearman, evaluateRun, evaluateGate, mockExtraction, mockGrouping, mockNarrative,
-  ollamaRequest, parseOllamaHttp, syntheticExtraction, injectNoise,
+  ollamaRequest, parseOllamaHttp, syntheticExtraction, injectNoise, allSignals, labelFor, applyRunOverrides,
 };

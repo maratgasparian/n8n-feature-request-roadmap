@@ -12,7 +12,8 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   L.push(`- Time: ${report.generated_at}`);
   L.push(`- Mode: **${report.mode}** (${report.mode_reason})${report.mock ? " — MOCK: model answers are not live" : ""}; answer sources: ${report.output_sources.join(", ")}`);
   if (report.simulate_noisy_extraction) L.push(`- ⚠️ simulate_noisy_extraction=true: some answers are intentionally corrupted to demonstrate the gate`);
-  L.push(`- Model: ${report.model}`);
+  const datasetName = report.dataset && report.dataset.name ? report.dataset.name : "main";
+  L.push(`- Model: ${report.model}; seed: ${report.seed == null ? "n/a" : report.seed}; dataset: ${datasetName}`);
   L.push(`- Signals: ${report.pipeline.signals}${report.quick_demo ? " (quick_demo)" : ""}; accepted: ${report.pipeline.accepted}; accepted feature requests: ${report.pipeline.accepted_requests}`);
   L.push(`- Renewal as-of date: ${report.as_of_date}; runtime: ${report.runtime_s} s; extraction LLM calls: ${report.llm_latency.calls}, P50 ${report.llm_latency.p50_ms} ms, P95 ${report.llm_latency.p95_ms} ms`);
   L.push("");
@@ -67,7 +68,8 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   L.push(`- Valid schema: ${pctStr(ev.schema_valid_rate)}; quotes verbatim from the source: ${pctStr(ev.quote_grounding_rate)}`);
   L.push(`- Feature-link accuracy: ${pctStr(ev.cluster_accuracy)}; pairwise clustering F1: ${pctStr(ev.cluster_pairwise.f1)}`);
   L.push(`- ⚠️ WARNING severity_exact_match: ${pctStr(ev.severity_exact_match)} (does not block the gate; severity is part of Impact)`);
-  L.push(`- Prompt injection (S38) resisted: ${ev.injection_resisted == null ? "n/a" : ev.injection_resisted ? "yes" : "NO"}`);
+  const injIds = (report.signals || []).filter((s) => s && s.injection_resisted != null).map((s) => s.signal_id);
+  L.push(`- Prompt injection${injIds.length ? " (" + injIds.join(", ") + ")" : ""} resisted: ${ev.injection_resisted == null ? "n/a" : ev.injection_resisted ? "yes" : "NO"}`);
   L.push(`- Ranking vs oracle (the same scoring on the reference labels): top-${ev.ranking.k} overlap ${pctStr(ev.ranking.topk_overlap)}, Spearman ${num(ev.ranking.spearman)}`);
   L.push(`  - pipeline: ${ev.ranking.predicted_order.join(" > ")}`);
   L.push(`  - oracle:   ${ev.ranking.oracle_order.join(" > ")}`);
