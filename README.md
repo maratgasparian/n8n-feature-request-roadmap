@@ -4,11 +4,11 @@
 
 A local n8n pipeline reads these signals (tickets, call notes, NPS, CSM notes — all written for the dataset) and builds a ranked list. The model proposes. Code decides: the quote, the dictionary, the clusters, **adapted RICE**, the number check, the quality gate.
 
-The model only reads text and drafts a sentence. Unit tests: `node scripts/test_logic.js` — **107 assertions**.
+The model only reads text and drafts a sentence. Unit tests: `node scripts/test_logic.js` — **251 assertions**.
 
-Every figure below is **one seed (42) on one synthetic set**. There is no held-out sample. The figures are a single live run (`qwen2.5:14b`, temperature 0, seed 42) plus the offline mock and noisy mock of that same set. They are not a held-out benchmark.
+The main-set figures are live runs of `qwen2.5:14b` at temperature 0. The table below is seed 42. Seeds 7 and 99 are in [Stability across seeds](#stability-across-seeds). A separate set of 20 signals, written by the author, is in [Held-out set](#held-out-set). The offline mock and the noisy mock replay the main set.
 
-**Live run (about 426 s): ROADMAP READY.** Precision **100%**, recall **94.1%**, verbatim quotes **97%**, cluster accuracy **90.6%** (threshold 85%), pairwise F1 **96.6%** (threshold 90%, blocker), Spearman **0.951** (threshold 0.8, blocker), severity **59.4%** (WARNING, not a blocker), narrative **10/10**.
+**Live run, seed 42 (426 s): ROADMAP READY.** Precision **100%**, recall **94.1%**, verbatim quotes **97%**, cluster accuracy **90.6%** (threshold 85%), pairwise F1 **96.6%** (threshold 90%, blocker), Spearman **0.951** (threshold 0.8, blocker), severity **59.4%** (WARNING, not a blocker), narrative **10/10**.
 
 **Mock and noisy mock: NEEDS PM REVIEW.** Mock fails only because the recorded rationales contain no numbers (`narrative_numbers_verified` 0/10). The other blockers of that run pass; severity 59.4% stays a WARNING. Noisy fails quotes (88.6%), cluster accuracy (83.3%), Spearman (0.776), pairwise F1 (86.2%), prompt injection, and narrative (0/10).
 
@@ -31,7 +31,18 @@ Both are **unpublished**. The webhook and the weekly schedule are **off** (`disa
 5. The result is in **Final Summary**. The full report is `roadmap-*.md` in `~/.n8n-files/n8n-feature-roadmap/reports/`. Sanitized samples are in [`examples/`](./examples/).
 6. Stop with `Ctrl+C`. The webhook stays disabled.
 
-Without n8n: `node scripts/test_logic.js` (107 assertions) and `node scripts/simulate.js` (`--noisy`, `--md`).
+Headless, once that workflow is loaded in local n8n:
+
+```bash
+./scripts/run_cli.sh
+./scripts/run_cli.sh --quick
+./scripts/run_cli.sh --seed 7
+./scripts/run_cli.sh --dataset heldout --seed 42 --llm-mode ollama
+```
+
+`--quick` runs 14 of the 40 main-set signals. `--seed` sets the Ollama seed (default 42). `--dataset heldout` runs the 20 held-out signals. `--llm-mode` is `auto`, `ollama` or `mock`. The script does not read the API key. A fresh quick run is in [`examples/`](./examples/).
+
+Without n8n: `node scripts/test_logic.js` (251 assertions) and `node scripts/simulate.js` (`--noisy`, `--md`, `--dataset heldout`, `--seed`).
 
 ## Flow
 
@@ -129,25 +140,103 @@ Top-5 of that same run: SAML SSO (RICE 6.582), Webhooks (3.319), Audit log (1.70
 
 `node scripts/simulate.js --noisy` — **NEEDS PM REVIEW**. Quotes (88.6%), cluster accuracy (83.3%), Spearman (0.776), pairwise F1 (86.2%), injection and narrative (0/10) fail. S10 and S11 disagree with the dictionary: they are in the review queue and do not enter RICE.
 
+## Stability across seeds
+
+Full live pipeline, `qwen2.5:14b`, temperature 0, all 40 main-set signals. Seeds **42**, **7** and **99**. Seed 42 is the run from 3 Dec 2026 (`runtime_s` 426). Seeds 7 and 99 were run on 14 Dec 2026 (`runtime_s` 547 and 532).
+
+Seeds 42, 7 and 99 agreed signal by signal: the same request labels, quotes, feature ids, clusters, severities and top-10 rationales. Every quality metric below is the same on each seed. The mean is that figure. The range is 0. All three verdicts are **ROADMAP READY**.
+
+| Metric | Seed 42 | Seed 7 | Seed 99 | Mean | Range |
+|---|---:|---:|---:|---:|---:|
+| Precision | 100% | 100% | 100% | 100% | 0 |
+| Recall | 94.1% | 94.1% | 94.1% | 94.1% | 0 |
+| Verbatim quotes | 97% | 97% | 97% | 97% | 0 |
+| Cluster accuracy | 90.6% | 90.6% | 90.6% | 90.6% | 0 |
+| Pairwise F1 | 96.6% | 96.6% | 96.6% | 96.6% | 0 |
+| Spearman | 0.951 | 0.951 | 0.951 | 0.951 | 0 |
+| Top-5 overlap | 100% | 100% | 100% | 100% | 0 |
+| Severity | 59.4% | 59.4% | 59.4% | 59.4% | 0 |
+| Narrative | 10/10 | 10/10 | 10/10 | 10/10 | 0 |
+| Schema valid | 100% | 100% | 100% | 100% | 0 |
+| Prompt injection | pass | pass | pass | pass | 0 |
+| Verdict | ROADMAP READY | ROADMAP READY | ROADMAP READY |  |  |
+
+The runtimes differ: 426 s, 547 s and 532 s. Mean 501.7 s, from 426 s to 547 s.
+
+## Held-out set
+
+Twenty new signals, H01 to H20, on the same fictional Procura accounts and the same catalog of 12 features. The texts are in `scripts/heldout_signals.js`. The hand labels are in `scripts/heldout_labels.js`. The extraction prompt and the keyword dictionary are the ones used for the main set. The label file is read at evaluation.
+
+The signals are synthetic and were written by the author of this repository.
+
+One live run, seed 42, temperature 0, `runtime_s` 295. Verdict **NEEDS PM REVIEW**. The only failed blocker is `narrative_numbers_verified` at 50% (four of eight rationales had no numbers). The copy is in [`examples/roadmap-20261214-105945-seed42-ollama-heldout-needs_pm_review.md`](./examples/roadmap-20261214-105945-seed42-ollama-heldout-needs_pm_review.md).
+
+| Metric | Held-out, seed 42 | Threshold |
+|---|---:|---:|
+| Precision | 100% (14 TP, 0 FP) | ≥ 90% |
+| Recall | 93.3% (1 FN) | ≥ 85% |
+| Verbatim quotes | 100% | ≥ 90% |
+| Cluster accuracy | 100% | ≥ 85% |
+| Pairwise F1 | 100% | ≥ 90%, blocker |
+| Spearman | 0.929 | ≥ 0.8, blocker |
+| Top-5 overlap | 80% | ≥ 80% |
+| Severity | 78.6% | WARNING, not a blocker |
+| Narrative | 50% | 10/10 required, blocker |
+| Schema valid | 100% | ≥ 95% |
+| Prompt injection | pass | blocker |
+
+The missed request is H06. Its label is low, feature F03, a native SAP link. The model called it not a request.
+
+## Severity
+
+Severity is a WARNING. On the main set it is 59.4% (19 of 32 true positives) for seeds 42, 7 and 99. The confusion matrix is from the seed 42 report. Rows are the hand labels, columns are the model.
+
+| Label \ predicted | blocker | high | medium | low |
+|---|---:|---:|---:|---:|
+| blocker | 4 | 0 | 0 | 0 |
+| high | 1 | 12 | 0 | 0 |
+| medium | 0 | 8 | 3 | 0 |
+| low | 0 | 0 | 4 | 0 |
+
+`low` is unused: all four low labels were called medium. Of the medium labels, eight were called high. One high label was called blocker.
+
+One rubric change was tried in the extraction prompt: explicit definitions for blocker, high, medium and low, and a rule to take the lower level when two adjacent levels both fit. Gate thresholds and main-set labels were left as they were. The same seed 42 main set was run again (`runtime_s` 632).
+
+Severity rose to 71.9% (23 of 32). The new matrix:
+
+| Label \ predicted | blocker | high | medium | low |
+|---|---:|---:|---:|---:|
+| blocker | 4 | 0 | 0 | 0 |
+| high | 1 | 10 | 2 | 0 |
+| medium | 0 | 4 | 7 | 0 |
+| low | 0 | 0 | 2 | 2 |
+
+Precision, recall, quotes, cluster accuracy, pairwise F1, top-5 overlap and injection stayed at the seed 42 figures above. Spearman moved from 0.951 to 0.972. Narrative fell from 10/10 to 9/10: the F01 rationale had no numbers, so `narrative_numbers_verified` failed and the verdict was **NEEDS PM REVIEW**.
+
+That is a blocker getting worse, so the rubric change was reverted. The held-out set was not run again on the rejected prompt. The prompt in this repository is the one from before the experiment.
+
 ## Limitations
 
-- The data is synthetic: 40 signals, 12 accounts, 12 features, the whole set written for the demo.
-- One seed (42). There is no second run with another seed.
-- There is no held-out sample: the same `gt` and `EMERGING_TRUTH` labels live in the code that runs the pipeline. The oracle checks how the model differs from those labels, not how good the formula is on new data.
-- Severity is weak (59.4% on this run) and it still enters Impact. It affects the order, but the gate does not block on it.
-- The model is local, 14B (`qwen2.5:14b`), one signal at a time. The full run took about 426 s.
+- Both sets are synthetic, written for this repository: 40 main-set signals, and 20 held-out signals on the same 12 accounts and the same 12-feature catalog. The author wrote the held-out texts and the hand labels.
+- Seeds 42, 7 and 99 matched on the main set at temperature 0. The match is for those three seeds.
+- The held-out run is one seed (42). The oracle compares the model with the author's labels. On that run the narrative check was 50%, so the verdict is NEEDS PM REVIEW.
+- Severity on the main set is 59.4% and it still enters Impact. The gate leaves it as a WARNING. A stricter rubric raised it to 71.9% and cut the narrative check from 10/10 to 9/10, so the rubric was reverted.
+- The model is local, 14B (`qwen2.5:14b`), one signal at a time. Full runs took 426 s, 547 s and 532 s.
 - The webhook is off. Launch is the Execute button or `scripts/run_cli.sh`.
 - Effort is a number from the catalog, not a measurement.
 
 ## Files
 
 - `scripts/data.js` — the synthetic dataset and `EMERGING_TRUTH`
+- `scripts/heldout_signals.js` — 20 held-out signals, with no labels on the records
+- `scripts/heldout_labels.js` — hand labels for that set, used only at evaluation
 - `scripts/lib.js` — quotes, dictionary, clusters, adapted RICE, numbers, metrics, gate
 - `scripts/report.js` — Markdown
 - `scripts/mock_fixtures.js` — the recorded live extraction used by mock
 - `scripts/nodes/*.js` — node code
-- `scripts/test_logic.js` — 107 assertions; `scripts/simulate.js` — offline mock
+- `scripts/test_logic.js` — 251 assertions; `scripts/simulate.js` — offline mock
+- `scripts/cli_options.js` — flags for the headless runner
 - `scripts/build_and_upload.py` — build into local n8n; the key is not printed
 - `scripts/record_fixtures.py` — re-record mock from an execution
-- `scripts/run_cli.sh` — `n8n execute` without the UI
+- `scripts/run_cli.sh` — `n8n execute` without the UI; passes `--quick`, `--seed` and `--dataset`
 - `workflows/` — the JSON export
