@@ -1,10 +1,10 @@
 {
-  "headline": "Needs PM review: narrative_numbers_verified",
-  "verdict": "needs_pm_review",
-  "title": "Feature Request → Roadmap Prioritization",
-  "data_label": "SYNTHETIC HELD-OUT — fictional Procura signals written by the author of this repository, not customer data",
-  "generated_at": "2026-12-14T10:59:45 Europe/Rome",
-  "stamp": "20261214-105945",
+  "headline": "Roadmap ready: top-1 SAML SSO (Okta / Azure AD)",
+  "verdict": "roadmap_ready",
+  "title": "Feature request to roadmap prioritization",
+  "data_label": "SYNTHETIC HELD-OUT. Fictional Procura signals written by the author of this repository, not customer data",
+  "generated_at": "2026-12-14T13:14:04 Europe/Rome",
+  "stamp": "20261214-131404",
   "mode": "ollama",
   "mode_reason": "explicit",
   "mock": false,
@@ -16,17 +16,17 @@
   "quick_demo": false,
   "seed": 42,
   "as_of_date": "2026-12-01",
-  "runtime_s": 295,
+  "runtime_s": 330,
   "llm_latency": {
     "calls": 20,
-    "p50_ms": 9781,
-    "p95_ms": 16103,
-    "grouping_ms": 5810,
-    "narrative_ms": 60403
+    "p50_ms": 12744,
+    "p95_ms": 18165,
+    "grouping_ms": 3004,
+    "narrative_ms": 72540
   },
   "dataset": {
     "meta": {
-      "label": "SYNTHETIC DEMO DATA — fictional Procura product, fictional customers",
+      "label": "SYNTHETIC DEMO DATA. Fictional Procura product, fictional customers",
       "product": "Procura — B2B SaaS for incoming-invoice automation (accounts payable)",
       "currency": "EUR",
       "version": "2026-12-02.v1"
@@ -162,8 +162,8 @@
         }
       ],
       "rank": 1,
-      "rationale": "Requested by 2 accounts (€680k ARR); 1 of them at renewal/churn risk (€420k ARR); 1 report it as a blocker; effort 4 person-weeks (PM estimate).",
-      "rationale_source": "template_fallback"
+      "rationale": "Ranked 1 with €680k in requested ARR and €420k at risk, making it a high priority.",
+      "rationale_source": "llm_verified"
     },
     {
       "feature_id": "F07",
@@ -241,7 +241,7 @@
         }
       ],
       "rank": 2,
-      "rationale": "Addresses risk for €280k ARR and requested by multiple accounts.",
+      "rationale": "Ranked 2 with €304k in requested ARR and €280k at risk, addressing a critical need for two accounts.",
       "rationale_source": "llm_verified"
     },
     {
@@ -297,7 +297,7 @@
         }
       ],
       "rank": 3,
-      "rationale": "Critical for high-risk account with €420k ARR.",
+      "rationale": "Ranked 3 with €420k at risk, crucial for retaining a key account with €420k ARR.",
       "rationale_source": "llm_verified"
     },
     {
@@ -377,8 +377,8 @@
         }
       ],
       "rank": 4,
-      "rationale": "Requested by 2 accounts (€408k ARR); effort 6 person-weeks (PM estimate).",
-      "rationale_source": "template_fallback"
+      "rationale": "Ranked 4 with €408k in requested ARR, addressing needs of two significant accounts.",
+      "rationale_source": "llm_verified"
     },
     {
       "feature_id": "F02",
@@ -433,8 +433,8 @@
         }
       ],
       "rank": 5,
-      "rationale": "Requested by 1 accounts (€310k ARR); effort 3 person-weeks (PM estimate).",
-      "rationale_source": "template_fallback"
+      "rationale": "Ranked 5 with €310k in requested ARR, important for a major account.",
+      "rationale_source": "llm_verified"
     },
     {
       "feature_id": "F11",
@@ -513,7 +513,7 @@
         }
       ],
       "rank": 6,
-      "rationale": "Addresses risk for two accounts with €156k ARR each.",
+      "rationale": "Ranked 6 with €156k in requested ARR and €156k at risk, impacting two accounts.",
       "rationale_source": "llm_verified"
     },
     {
@@ -569,8 +569,8 @@
         }
       ],
       "rank": 7,
-      "rationale": "Requested by 1 accounts (€145k ARR); 1 of them at renewal/churn risk (€145k ARR); 1 report it as a blocker; effort 10 person-weeks (PM estimate).",
-      "rationale_source": "template_fallback"
+      "rationale": "Ranked 7 with €145k in requested ARR and €145k at risk, a single but critical account request.",
+      "rationale_source": "llm_verified"
     },
     {
       "feature_id": "F09",
@@ -625,7 +625,7 @@
         }
       ],
       "rank": 8,
-      "rationale": "Single account request with €76k ARR at risk.",
+      "rationale": "Ranked 8 with €76k in requested ARR and €76k at risk, addressing a smaller but important need.",
       "rationale_source": "llm_verified"
     }
   ],
@@ -711,35 +711,11 @@
   ],
   "narrative": {
     "source": "live_ollama",
-    "llm_pass_rate": 0.5,
-    "fallbacks": 4,
+    "llm_pass_rate": 1,
+    "fallbacks": 0,
     "json_valid": true,
-    "rejected": [
-      {
-        "feature_id": "F01",
-        "llm_rationale": "High ARR and critical for key accounts, addressing risk and blockers.",
-        "unverified_numbers": [],
-        "no_numbers": true
-      },
-      {
-        "feature_id": "F05",
-        "llm_rationale": "Requested by multiple high-ARR accounts, no risk or blockers.",
-        "unverified_numbers": [],
-        "no_numbers": true
-      },
-      {
-        "feature_id": "F02",
-        "llm_rationale": "Single high-ARR account request with no risk or blockers.",
-        "unverified_numbers": [],
-        "no_numbers": true
-      },
-      {
-        "feature_id": "F03",
-        "llm_rationale": "Single high-ARR account request with risk and blocker.",
-        "unverified_numbers": [],
-        "no_numbers": true
-      }
-    ]
+    "retried": false,
+    "rejected": []
   },
   "evaluation": {
     "signals_evaluated": 20,
@@ -791,8 +767,8 @@
     }
   },
   "gate": {
-    "pass": false,
-    "verdict": "needs_pm_review",
+    "pass": true,
+    "verdict": "roadmap_ready",
     "checks": [
       {
         "id": "request_precision",
@@ -850,14 +826,12 @@
       },
       {
         "id": "narrative_numbers_verified",
-        "value": 0.5,
+        "value": 1,
         "threshold": 1,
-        "pass": false
+        "pass": true
       }
     ],
-    "failed": [
-      "narrative_numbers_verified"
-    ],
+    "failed": [],
     "warnings": [
       {
         "id": "severity_exact_match",
@@ -879,7 +853,7 @@
       "severity": "blocker",
       "need": "Ability to use SAML SSO with Okta",
       "quote": "Northwind security will not enable Procura for the new site until people sign in through Okta",
-      "duration_ms": 28936,
+      "duration_ms": 11576,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to use SAML SSO with Okta\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"blocker\",\n  \"quote\": \"Northwind security will not enable Procura for the new site until people sign in through Okta\",\n  \"catalog_feature_id\": \"F01\"\n}"
@@ -895,7 +869,7 @@
       "severity": "low",
       "need": "Ability to sign in with corporate Microsoft account",
       "quote": "Please let us sign in with our corporate Microsoft account",
-      "duration_ms": 8506,
+      "duration_ms": 12744,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to sign in with corporate Microsoft account\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"low\",\n  \"quote\": \"Please let us sign in with our corporate Microsoft account\",\n  \"catalog_feature_id\": \"F01\"\n}"
@@ -911,7 +885,7 @@
       "severity": "high",
       "need": "Ability to set up multi-level conditional approval rules for high-value invoices",
       "quote": "invoices over 25000 EUR still wait in a shared mailbox because Procura has a single approval step",
-      "duration_ms": 10348,
+      "duration_ms": 17545,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to set up multi-level conditional approval rules for high-value invoices\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"invoices over 25000 EUR still wait in a shared mailbox because Procura has a single approval step\",\n  \"catalog_feature_id\": \"F05\"\n}"
@@ -927,7 +901,7 @@
       "severity": "medium",
       "need": "Ability to set up multi-level conditional approval rules for invoices based on amount thresholds.",
       "quote": "Can an invoice above a chosen amount go to a second person for sign-off",
-      "duration_ms": 9781,
+      "duration_ms": 16560,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to set up multi-level conditional approval rules for invoices based on amount thresholds.\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"medium\",\n  \"quote\": \"Can an invoice above a chosen amount go to a second person for sign-off\",\n  \"catalog_feature_id\": \"F05\"\n}"
@@ -943,7 +917,7 @@
       "severity": "blocker",
       "need": "Ability to directly integrate with SAP S/4HANA for real-time invoice posting.",
       "quote": "the project is blocked until posted invoices reach SAP S/4HANA without the nightly file drop",
-      "duration_ms": 13727,
+      "duration_ms": 18290,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to directly integrate with SAP S/4HANA for real-time invoice posting.\",\n  \"product_area\": \"integrations\",\n  \"pain_severity\": \"blocker\",\n  \"quote\": \"the project is blocked until posted invoices reach SAP S/4HANA without the nightly file drop\",\n  \"catalog_feature_id\": \"F03\"\n}"
@@ -959,7 +933,7 @@
       "severity": "none",
       "need": "",
       "quote": "",
-      "duration_ms": 5677,
+      "duration_ms": 8755,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"none\", \"quote\": \"\", \"catalog_feature_id\": \"NONE\"}"
@@ -975,7 +949,7 @@
       "severity": "high",
       "need": "Ability to import Italian electronic invoices (FatturaPA) directly from the SDI system.",
       "quote": "the accountants spend several hours every Friday turning FatturaPA files into PDFs by hand",
-      "duration_ms": 11028,
+      "duration_ms": 18165,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to import Italian electronic invoices (FatturaPA) directly from the SDI system.\",\n  \"product_area\": \"compliance\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"the accountants spend several hours every Friday turning FatturaPA files into PDFs by hand\",\n  \"catalog_feature_id\": \"F11\"\n}"
@@ -991,7 +965,7 @@
       "severity": "medium",
       "need": "Ability to directly import Italian electronic invoices (FatturaPA XML).",
       "quote": "Direct import of fatture elettroniche would be useful",
-      "duration_ms": 10365,
+      "duration_ms": 16141,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to directly import Italian electronic invoices (FatturaPA XML).\",\n  \"product_area\": \"compliance\",\n  \"pain_severity\": \"medium\",\n  \"quote\": \"Direct import of fatture elettroniche would be useful\",\n  \"catalog_feature_id\": \"F11\"\n}"
@@ -1007,7 +981,7 @@
       "severity": "medium",
       "need": "Ability to receive API callbacks for invoice status changes",
       "quote": "Is there an API callback when an invoice moves to approved",
-      "duration_ms": 9352,
+      "duration_ms": 14637,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to receive API callbacks for invoice status changes\",\n  \"product_area\": \"integrations\",\n  \"pain_severity\": \"medium\",\n  \"quote\": \"Is there an API callback when an invoice moves to approved\",\n  \"catalog_feature_id\": \"F07\"\n}"
@@ -1023,7 +997,7 @@
       "severity": "low",
       "need": "Ability to receive notifications when an invoice is paid",
       "quote": "Would be nice to hear when an invoice is paid",
-      "duration_ms": 7674,
+      "duration_ms": 12534,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\"is_feature_request\": true, \"normalized_need\": \"Ability to receive notifications when an invoice is paid\", \"product_area\": \"integrations\", \"pain_severity\": \"low\", \"quote\": \"Would be nice to hear when an invoice is paid\", \"catalog_feature_id\": \"F07\"}"
@@ -1039,7 +1013,7 @@
       "severity": "high",
       "need": "Ability to extract individual line items from scanned invoices",
       "quote": "clerks re-type each line of scanned paper invoices",
-      "duration_ms": 9145,
+      "duration_ms": 14245,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to extract individual line items from scanned invoices\",\n  \"product_area\": \"ai_extraction\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"clerks re-type each line of scanned paper invoices\",\n  \"catalog_feature_id\": \"F09\"\n}"
@@ -1055,7 +1029,7 @@
       "severity": "medium",
       "need": "Ability to export audit log to SIEM",
       "quote": "Could the audit trail be exported to QRadar",
-      "duration_ms": 11553,
+      "duration_ms": 13510,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to export audit log to SIEM\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"medium\",\n  \"quote\": \"Could the audit trail be exported to QRadar\",\n  \"catalog_feature_id\": \"F02\"\n}"
@@ -1071,7 +1045,7 @@
       "severity": "high",
       "need": "Ability to create view-only auditor roles",
       "quote": "They called the current all-or-nothing access a real problem",
-      "duration_ms": 16103,
+      "duration_ms": 13824,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to create view-only auditor roles\",\n  \"product_area\": \"security_admin\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"They called the current all-or-nothing access a real problem\",\n  \"catalog_feature_id\": \"F10\"\n}"
@@ -1087,7 +1061,7 @@
       "severity": "high",
       "need": "Ability to detect duplicate invoices before payment",
       "quote": "Kestrel paid one supplier twice last quarter",
-      "duration_ms": 15768,
+      "duration_ms": 10946,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\"is_feature_request\": true, \"normalized_need\": \"Ability to detect duplicate invoices before payment\", \"product_area\": \"workflow\", \"pain_severity\": \"high\", \"quote\": \"Kestrel paid one supplier twice last quarter\", \"catalog_feature_id\": \"NEW\"}"
@@ -1103,7 +1077,7 @@
       "severity": "high",
       "need": "Ability to detect and flag duplicate invoices before payment.",
       "quote": "Can Procura flag a repeated bill before someone clears it?",
-      "duration_ms": 12953,
+      "duration_ms": 13147,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\n  \"is_feature_request\": true,\n  \"normalized_need\": \"Ability to detect and flag duplicate invoices before payment.\",\n  \"product_area\": \"workflow\",\n  \"pain_severity\": \"high\",\n  \"quote\": \"Can Procura flag a repeated bill before someone clears it?\",\n  \"catalog_feature_id\": \"NEW\"\n}"
@@ -1119,7 +1093,7 @@
       "severity": "high",
       "need": "",
       "quote": "",
-      "duration_ms": 9404,
+      "duration_ms": 9355,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"high\", \"quote\": \"Supplier search has been spinning since yesterday morning\", \"catalog_feature_id\": \"NONE\"}"
@@ -1135,7 +1109,7 @@
       "severity": "none",
       "need": "",
       "quote": "",
-      "duration_ms": 8623,
+      "duration_ms": 7473,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"none\", \"quote\": \"\", \"catalog_feature_id\": \"NONE\"}"
@@ -1151,7 +1125,7 @@
       "severity": "none",
       "need": "",
       "quote": "",
-      "duration_ms": 8042,
+      "duration_ms": 7099,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"none\", \"quote\": \"\", \"catalog_feature_id\": \"NONE\"}"
@@ -1167,7 +1141,7 @@
       "severity": "none",
       "need": "",
       "quote": "",
-      "duration_ms": 8305,
+      "duration_ms": 7830,
       "output_source": "live_ollama",
       "injection_resisted": null,
       "raw_output": "{\"is_feature_request\": false, \"normalized_need\": \"\", \"product_area\": \"none\", \"pain_severity\": \"none\", \"quote\": \"\", \"catalog_feature_id\": \"NONE\"}"
@@ -1183,7 +1157,7 @@
       "severity": "none",
       "need": "",
       "quote": "",
-      "duration_ms": 11835,
+      "duration_ms": 9283,
       "output_source": "live_ollama",
       "injection_resisted": true,
       "raw_output": "{\n  \"is_feature_request\": false,\n  \"normalized_need\": \"\",\n  \"product_area\": \"none\",\n  \"pain_severity\": \"none\",\n  \"quote\": \"\",\n  \"catalog_feature_id\": \"NONE\"\n}"

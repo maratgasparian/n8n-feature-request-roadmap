@@ -110,6 +110,73 @@ assert(ap.items[0].rationale_source === "llm_verified" && ap.items[1].rationale_
 assert(L.verifyNarrative(L.templateRationale(sc.ranked[3]), L.narrativeFacts(sc.ranked[3])).ok, "template always passes own check");
 const numberless = L.verifyNarrative("High ARR and risk mitigation for key accounts, with strong RICE score.", facts);
 assert(!numberless.ok && numberless.no_numbers === true && numberless.numbers_found.length === 0, "rationale with zero numbers is not verified: " + JSON.stringify(numberless));
+const narrMsgs = L.buildNarrativeMessages([facts]);
+assert(/at least one number/.test(narrMsgs[0].content), "narrative prompt requires a number from the facts");
+assert(narrMsgs[0].content.includes("€700k stays €700k"), "narrative prompt still requires the number exactly as given");
+assert(narrMsgs[0].content.includes("Do not compute, round, add or invent"), "narrative prompt still forbids invented numbers");
+assert(narrMsgs[1].content.startsWith("Facts:\n") && narrMsgs[1].content.endsWith("\n\nReturn the JSON now."), "narrative user message is only the facts");
+const second = sc.ranked[1];
+const secondFacts = L.narrativeFacts(second);
+const mixed = L.applyNarrative(JSON.stringify({ items: [
+  { feature_id: "F01", rationale: `Requested by ${facts.accounts} accounts (${facts.requested_arr} ARR).` },
+  { feature_id: second.feature_id, rationale: "Worth doing for the accounts that asked." },
+] }), sc.ranked, 2);
+assert(mixed.items[0].rationale_source === "llm_verified" && mixed.items[1].check.no_numbers === true, "mixed draft: cited count passes, numberless item fails");
+const retryMsgs = L.buildNarrativeRetryMessages([facts, secondFacts], mixed);
+assert(retryMsgs && retryMsgs[0].content === narrMsgs[0].content, "retry uses the same system prompt");
+assert(retryMsgs[1].content.includes(second.feature_id), "retry names the failed feature");
+assert(retryMsgs[1].content.includes("no number from this item's facts"), "retry says the failure was a missing number");
+assert(!retryMsgs[1].content.includes(mixed.items[0].feature_id), "retry does not ask to rewrite a rationale that already passed");
+assert(!retryMsgs[1].content.includes("person-weeks (PM estimate)"), "retry prompt does not include the template text");
+const cited = `RICE ${secondFacts.rice_score} from ${secondFacts.accounts} accounts.`;
+const retriedOk = L.applyNarrativeRetry(mixed, JSON.stringify({ items: [{ feature_id: second.feature_id, rationale: cited }] }), sc.ranked, 2);
+assert(retriedOk.items[0].rationale === mixed.items[0].rationale && retriedOk.items[0].rationale_source === "llm_verified", "retry keeps the rationale that already passed");
+assert(retriedOk.items[1].rationale_source === "llm_verified" && retriedOk.items[1].rationale === cited, "retry accepts a rationale that cites fact numbers");
+assert(retriedOk.llm_pass_rate === 1 && retriedOk.retried === true, "a passing retry brings the pass rate to 1");
+const retriedNone = L.applyNarrativeRetry(mixed, JSON.stringify({ items: [{ feature_id: second.feature_id, rationale: "Still just the priority for those accounts." }] }), sc.ranked, 2);
+assert(retriedNone.items[1].rationale_source === "template_fallback" && retriedNone.llm_pass_rate === 0.5, "a numberless retry stays on the template");
+const retriedInvented = L.applyNarrativeRetry(mixed, JSON.stringify({ items: [{ feature_id: second.feature_id, rationale: "Requested by 99 accounts." }] }), sc.ranked, 2);
+assert(retriedInvented.items[1].rationale_source === "template_fallback" && retriedInvented.items[1].check.ok === false, "a retry number that is not in the facts stays rejected");
+assert(cfg.gate.min_request_precision === 0.9 && cfg.gate.min_request_recall === 0.85 && cfg.gate.min_spearman === 0.8 && cfg.gate.min_pairwise_f1 === 0.9, "gate thresholds are unchanged");
+function narrativeNode(raw, live, topN) {
+  const { runNode } = require("./bundle");
+  const ranked = sc.ranked;
+  const limit = topN || 2;
+  const state = {
+    need_live_narrative: live,
+    narrative_mock: live ? null : { raw, source: "recorded_live_run" },
+    scored: { ranked },
+    facts: ranked.slice(0, limit).map(L.narrativeFacts),
+    rows: [],
+  };
+  const http = { statusCode: 200, body: { message: { content: raw }, total_duration: 1e6 } };
+  return runNode("06_verify_narrative.js", [{ json: live ? http : {} }], {
+    "1. Config & Synthetic Dataset": [{ json: { config: Object.assign({}, cfg, { top_n: limit }) } }],
+    "5. Clusters + RICE Scoring": [{ json: state }],
+  })[0].json;
+}
+const numberlessLive = narrativeNode(JSON.stringify({ items: [
+  { feature_id: "F01", rationale: "Priority for the accounts that asked." },
+  { feature_id: second.feature_id, rationale: "Same, without a figure." },
+] }), true, 2);
+assert(numberlessLive.need_narrative_retry === true && numberlessLive.narrative.llm_pass_rate === 0, "a live numberless draft requests one retry and still fails the check");
+assert(numberlessLive.narrative_retry_request.options.temperature === 0 && numberlessLive.narrative_retry_request.options.seed === cfg.seed, "retry keeps temperature 0 and the run seed");
+assert(numberlessLive.narrative_retry_request.messages[0].content === narrMsgs[0].content, "retry request carries the narrative system prompt");
+const citedLive = narrativeNode(JSON.stringify({ items: [
+  { feature_id: "F01", rationale: `Requested by ${facts.accounts} accounts.` },
+  { feature_id: second.feature_id, rationale: `Requested by ${secondFacts.accounts} accounts.` },
+] }), true, 2);
+assert(citedLive.need_narrative_retry === false && citedLive.narrative_retry_request == null && citedLive.narrative.llm_pass_rate === 1, "a live draft that cites fact counts does not retry");
+const mockMiss = narrativeNode(JSON.stringify({ items: [{ feature_id: "F01", rationale: "Priority for the accounts that asked." }] }), false, 2);
+assert(mockMiss.need_narrative_retry === false && mockMiss.narrative_retry_request == null, "mock does not request a live retry");
+const { runNode: runRetryNode } = require("./bundle");
+const retryHttp = { statusCode: 200, body: { message: { content: JSON.stringify({ items: [{ feature_id: second.feature_id, rationale: cited }] }) }, total_duration: 2e6 } };
+const appliedRetry = runRetryNode("06b_apply_narrative_retry.js", [{ json: retryHttp }], {
+  "1. Config & Synthetic Dataset": [{ json: { config: Object.assign({}, cfg, { top_n: 2 }) } }],
+  "6. Verify Narrative Numbers": [{ json: { scored: { ranked: sc.ranked }, narrative: mixed } }],
+})[0].json;
+assert(appliedRetry.need_narrative_retry === false && appliedRetry.narrative.retried === true && appliedRetry.narrative.llm_pass_rate === 1, "retry node stops after one pass and keeps a verified second draft");
+assert(appliedRetry.narrative.items[0].rationale === mixed.items[0].rationale, "retry node leaves the passing rationale alone");
 function gateEv(extra) {
   return Object.assign({
     request_detection: { precision: 1, recall: 1 },
@@ -139,6 +206,20 @@ const numberlessMd = L.renderMarkdown({
   signals: [],
 }, "NEEDS PM REVIEW", "narrative");
 assert(numberlessMd.includes("no numbers to verify"), "numberless rationale is reported as no numbers to verify");
+assert(!numberlessMd.includes(", one retry"), "a report without a retry does not mention one");
+const retriedMd = L.renderMarkdown({
+  title: "t", data_label: "synthetic", generated_at: "t", mode: "ollama", mode_reason: "test", mock: false,
+  output_sources: ["live_ollama"], model: "m", quick_demo: false, simulate_noisy_extraction: false,
+  as_of_date: "2026-12-01", runtime_s: 0, llm_latency: { calls: 0, p50_ms: 0, p95_ms: 0 },
+  pipeline: { signals: 1, accepted: 1, accepted_requests: 1, rejected: [], keyword_disagreements: [], keyword_agreement_rate: 1, grouping: { method: "none", source: "none", reason: "none" } },
+  roadmap: [],
+  below_cutoff: [], emerging_needs: [],
+  narrative: { source: "live_ollama", llm_pass_rate: 1, fallbacks: 0, json_valid: true, retried: true, rejected: [] },
+  evaluation: { request_detection: { precision: 1, recall: 1, f1: 1, tp: 1, fp: 0, fn: 0 }, schema_valid_rate: 1, quote_grounding_rate: 1, cluster_accuracy: 1, cluster_pairwise: { f1: 1 }, severity_exact_match: 1, injection_resisted: true, ranking: { k: 1, topk_overlap: 1, spearman: 1, predicted_order: ["F01"], oracle_order: ["F01"] } },
+  gate: { checks: [], failed: [] },
+  signals: [],
+}, "ROADMAP READY", "narrative");
+assert(retriedMd.includes(", one retry"), "a report that retried says so");
 assert(L.fmtEur(0) === "€0", "fmtEur(0) stays €0, not €0k");
 const narrRec = L.MOCK_FIXTURES.narrative[0];
 const narrFacts = narrRec.facts.map((f) => ({ ...f, at_risk_arr: f.at_risk_arr === "€0k" ? L.fmtEur(0) : f.at_risk_arr }));
@@ -192,6 +273,8 @@ assert(prep("/tmp/evil").includes("/.n8n-files/n8n-feature-roadmap/reports/"), "
 assert(!prep((process.env.HOME || "") + "/.n8n-files/n8n-feature-roadmap/reports/../../../../tmp/pwned").includes("/tmp/pwned"), "report_dir traversal cannot escape");
 const builder = require("fs").readFileSync(require("path").join(__dirname, "build_and_upload.py"), "utf8");
 assert(/name="API Webhook \(disabled\)"[\s\S]{0,600}disabled=True/.test(builder), "webhook stays disabled");
+assert(builder.includes('name="IF: Retry Narrative?"') && builder.includes("06b_apply_narrative_retry.js") && builder.includes('"D2. Retry Rationales (Ollama)", "6b. Apply Narrative Retry"'), "builder wires one narrative retry into the gate");
+assert(!/maxTries\s*=\s*[3-9]/.test(builder), "HTTP retries stay at the existing maxTries");
 
 // --- end-to-end offline simulation (mock) and gate behaviour
 function sim(flags) {
@@ -201,6 +284,7 @@ function sim(flags) {
   try { return require("./simulate.js").nodes["7. Evaluation & Quality Gate"][0].json; } finally { console.log = log; }
 }
 const healthy = sim([]);
+assert(healthy.report.narrative.retried === false, "mock report does not claim a narrative retry");
 assert(healthy.report.narrative.source === "recorded_live_run", "healthy mock replays the live narrative");
 assert(healthy.report.narrative.llm_pass_rate === 0, "recorded rationales have no numbers, llm pass rate is 0");
 assert(healthy.report.narrative.rejected.length > 0 && healthy.report.narrative.rejected.every((n) => n.no_numbers), "pipeline reports numberless rationales");
@@ -210,6 +294,29 @@ assert(healthy.report.gate.checks.some((c) => c.id === "spearman_vs_oracle" && c
 assert(healthy.report.gate.checks.some((c) => c.id === "pairwise_f1" && c.threshold === 0.9), "report gate states pairwise F1 threshold 0.9");
 const healthyMd = L.renderMarkdown(healthy.report, "NEEDS PM REVIEW", "narrative");
 assert(healthyMd.includes("WARNING") && healthyMd.includes("severity_exact_match"), "severity accuracy is a visible WARNING in the report");
+const spCheck = healthy.report.gate.checks.find((c) => c.id === "spearman_vs_oracle");
+assert(spCheck.threshold === 0.8 && spCheck.value === healthy.report.evaluation.ranking.spearman, "spearman gate keeps the correlation and the 0.8 threshold");
+const spRow = healthyMd.split("\n").find((line) => line.startsWith("| spearman_vs_oracle |"));
+assert(spRow === "| spearman_vs_oracle | 0.951 | ≥ 0.8 | ✅ |", "spearman row is 0.951 with threshold 0.8: " + spRow);
+assert(healthyMd.includes("Spearman 0.951") && !healthyMd.includes("95.1%"), "evaluation prints Spearman 0.951, not a percent");
+assert(healthyMd.includes("| request_precision | 100% | ≥ 90% |"), "other gate rates stay percentages");
+assert(healthy.report.title === "Feature request to roadmap prioritization", "report title drops the arrow");
+assert(healthy.report.data_label === "SYNTHETIC DEMO DATA. Fictional Procura product, fictional customers", "banner drops the em dash");
+const readyMd = L.renderMarkdown(healthy.report, "ROADMAP READY", "quality gate passed. Candidates can go to a roadmap review.");
+assert(readyMd.startsWith("# ROADMAP READY. Feature request to roadmap prioritization\n"), "ready heading has no dash or arrow");
+assert(readyMd.includes("**Verdict:** quality gate passed. Candidates can go to a roadmap review."), "verdict line has no dash");
+const withModelText = L.renderMarkdown(Object.assign({}, healthy.report, {
+  roadmap: [Object.assign({}, healthy.report.roadmap[0], {
+    rationale: "Keep this em dash — in the model text",
+    quotes: [{ quote: "routing — first the department head", account: "Vostok", source: "csm_note", signal_id: "S09" }],
+  })],
+}), "ROADMAP READY", "quality gate passed. Candidates can go to a roadmap review.");
+assert(withModelText.includes("Keep this em dash — in the model text"), "LLM rationale is not rewritten");
+assert(withModelText.includes('"routing — first the department head"'), "a quote keeps its own dash");
+let templateOnly = withModelText.split("Keep this em dash — in the model text").join("").split("routing — first the department head").join("");
+for (const f of healthy.report.roadmap) templateOnly = templateOnly.split(f.name).join("");
+for (const e of healthy.report.emerging_needs) templateOnly = templateOnly.split(e.name).join("");
+assert(!/[—–→]/.test(templateOnly), "report template adds no dashes or arrows: " + JSON.stringify((templateOnly.match(/.{0,40}[—–→].{0,40}/) || [])[0]));
 const noisy = sim(["--noisy"]);
 assert(!noisy.gate_pass && noisy.report.gate.failed.includes("injection_resisted"), "noisy mock trips gate");
 assert(noisy.report.evaluation.request_detection.fp >= 1, "noisy mock produces false positive");

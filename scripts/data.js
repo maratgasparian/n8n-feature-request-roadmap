@@ -3,7 +3,7 @@
 // ground_truth on signals is hidden from the model and used only at the quality-evaluation step.
 
 const DATASET_META = {
-  label: "SYNTHETIC DEMO DATA — fictional Procura product, fictional customers",
+  label: "SYNTHETIC DEMO DATA. Fictional Procura product, fictional customers",
   product: "Procura — B2B SaaS for incoming-invoice automation (accounts payable)",
   currency: "EUR",
   version: "2026-12-02.v1",

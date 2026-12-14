@@ -9,7 +9,7 @@ const err = execution.error || input.error || {};
 const clock = nowRome();
 const headline = `Feature Roadmap failed: ${(err.message || "unknown error").toString().slice(0, 200)}`;
 const markdown = [
-  "# Feature Request → Roadmap — Error", "",
+  "# Feature request to roadmap prioritization. Error", "",
   `- Time: ${clock.iso}`, `- Workflow: ${workflow.name || "unknown"} (${workflow.id || "n/a"})`,
   `- Execution: ${execution.id || "n/a"}`, `- Last node: ${execution.lastNodeExecuted || "n/a"}`,
   `- Message: ${err.message || JSON.stringify(err) || "unknown"}`, "", "```",
