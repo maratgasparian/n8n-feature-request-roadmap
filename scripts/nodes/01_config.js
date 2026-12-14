@@ -4,7 +4,7 @@ const body = (incoming.body && typeof incoming.body === "object" && !Array.isArr
 
 const CONFIG_DEFAULTS = {
   llm_mode: "auto",            // auto | ollama | mock  (mock = replay of recorded live-run answers, explicitly marked in the report)
-  quick_demo: false,           // true → 14 signals instead of 40 (quick demo 185 s; full runs 426 s, 547 s and 532 s on qwen2.5:14b)
+  quick_demo: false,           // true → 14 signals instead of 40 (quick demo 185 s; full runs 506 s, 493 s and 514 s on qwen2.5:14b)
   simulate_noisy_extraction: false, // mock only: deterministically corrupts 9 answers to show the gate firing
   model: "qwen2.5:14b",
   ollama_url: "http://127.0.0.1:11434",

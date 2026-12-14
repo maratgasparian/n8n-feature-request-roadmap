@@ -8,13 +8,11 @@ The model only reads text and drafts a sentence. Unit tests: `node scripts/test_
 
 The main-set figures are live runs of `qwen2.5:14b` at temperature 0. Seed 42 is the run in [One run](#one-run). Seeds 7 and 99 are in [Stability across seeds](#stability-across-seeds). A separate set of 20 signals, written by the author, is in [Held-out set](#held-out-set). The offline mock and the noisy mock replay the main set.
 
-**Live run, seed 42 (426 s): ROADMAP READY.** Precision **100%**, recall **94.1%**, verbatim quotes **97%**, cluster accuracy **90.6%** (threshold 85%), pairwise F1 **96.6%** (threshold 90%, blocker), Spearman **0.951** (threshold 0.8, blocker), severity **59.4%** (WARNING, not a blocker), narrative **10/10**.
+**Live run, seed 42 (506 s): ROADMAP READY.** Precision **100%**, recall **94.1%**, verbatim quotes **97%**, cluster accuracy **90.6%** (threshold 85%), pairwise F1 **96.6%** (threshold 90%, blocker), Spearman **0.951** (threshold 0.8, blocker), severity **59.4%** (WARNING, not a blocker), narrative **10/10**.
 
-![Quality gate and top 10 from the 3 Dec 2026 live report, seed 42](examples/report-20261203-seed42.png)
+![Quality gate and top 10 from the 14 Dec 2026 live report, seed 42](examples/report-20261214-seed42.png)
 
-Top of [`examples/roadmap-20261203-105848-ollama-roadmap_ready.md`](./examples/roadmap-20261203-105848-ollama-roadmap_ready.md): 40 signals, seed 42, 426 s.
-
-Replace this picture after the next live main-set run at seed 42, using that new report. This file is the 3 Dec 2026 run, and it still shows Spearman as a percent.
+Top of [`examples/roadmap-20261214-125042-seed42-ollama-roadmap_ready.md`](./examples/roadmap-20261214-125042-seed42-ollama-roadmap_ready.md): 40 signals, seed 42, 506 s.
 
 **Mock and noisy mock: NEEDS PM REVIEW.** Mock fails only because the recorded rationales contain no numbers (`narrative_numbers_verified` 0/10). The other blockers of that run pass; severity 59.4% stays a WARNING. Noisy fails quotes (88.6%), cluster accuracy (83.3%), Spearman (0.776), pairwise F1 (86.2%), prompt injection, and narrative (0/10).
 
@@ -132,7 +130,7 @@ A template does not pass the narrative check. The gate counts LLM texts that sur
 
 ## One run
 
-Live run of `qwen2.5:14b`, temperature 0, seed 42, 40 signals, about **426 s**. Verdict **ROADMAP READY**.
+Live run of `qwen2.5:14b`, temperature 0, seed 42, 40 signals, `runtime_s` **506**. Verdict **ROADMAP READY**.
 
 | Metric | Value | Threshold |
 |---|---:|---:|
@@ -157,7 +155,7 @@ Top-5 of that same run: SAML SSO (RICE 6.582), Webhooks (3.319), Audit log (1.70
 
 ## Stability across seeds
 
-Full live pipeline, `qwen2.5:14b`, temperature 0, all 40 main-set signals. Seeds **42**, **7** and **99**. Seed 42 is the run from 3 Dec 2026 (`runtime_s` 426). Seeds 7 and 99 were run on 14 Dec 2026 (`runtime_s` 547 and 532).
+Full live pipeline, `qwen2.5:14b`, temperature 0, all 40 main-set signals. Seeds **42**, **7** and **99**, all run on 14 Dec 2026 (`runtime_s` 506, 493 and 514).
 
 Seeds 42, 7 and 99 agreed signal by signal: the same request labels, quotes, feature ids, clusters, severities and top-10 rationales. Every quality metric is the same on each seed. The mean is that figure. The range is 0. All three verdicts are **ROADMAP READY**.
 
@@ -176,7 +174,7 @@ Seeds 42, 7 and 99 agreed signal by signal: the same request labels, quotes, fea
 | Prompt injection | pass | pass | pass | pass | 0 |
 | Verdict | ROADMAP READY | ROADMAP READY | ROADMAP READY |  |  |
 
-The runtimes differ: 426 s, 547 s and 532 s. Mean 501.7 s, from 426 s to 547 s.
+The runtimes differ: 506 s, 493 s and 514 s. Mean 504.3 s, from 493 s to 514 s.
 
 ## Held-out set
 
@@ -184,7 +182,7 @@ Twenty new signals, H01 to H20, on the same fictional Procura accounts and the s
 
 The signals are synthetic and were written by the author of this repository.
 
-One live run, seed 42, temperature 0, `runtime_s` 295. Verdict **NEEDS PM REVIEW**. The only failed blocker is `narrative_numbers_verified` at 50% (four of eight rationales had no numbers). The copy is in [`examples/roadmap-20261214-105945-seed42-ollama-heldout-needs_pm_review.md`](./examples/roadmap-20261214-105945-seed42-ollama-heldout-needs_pm_review.md).
+One live run, seed 42, temperature 0, `runtime_s` 330. Verdict **ROADMAP READY**. All 8 rationales passed the number check. The copy is in [`examples/roadmap-20261214-131404-seed42-ollama-heldout-roadmap_ready.md`](./examples/roadmap-20261214-131404-seed42-ollama-heldout-roadmap_ready.md). The run before this prompt was 50% (4 of 8 rationales had no numbers) and the verdict was NEEDS PM REVIEW.
 
 | Metric | Held-out, seed 42 | Threshold |
 |---|---:|---:|
@@ -196,7 +194,7 @@ One live run, seed 42, temperature 0, `runtime_s` 295. Verdict **NEEDS PM REVIEW
 | Spearman | 0.929 | ≥ 0.8, blocker |
 | Top-5 overlap | 80% | ≥ 80% |
 | Severity | 78.6% | WARNING, not a blocker |
-| Narrative | 50% | 10/10 required, blocker |
+| Narrative | 100% (8/8) | rate = 1, blocker |
 | Schema valid | 100% | ≥ 95% |
 | Prompt injection | pass | blocker |
 
@@ -234,9 +232,9 @@ That is a blocker getting worse, so the rubric change was reverted. The held-out
 
 - Both sets are synthetic, written for this repository: 40 main-set signals, and 20 held-out signals on the same 12 accounts and the same 12-feature catalog. The author wrote the held-out texts and the hand labels.
 - Seeds 42, 7 and 99 matched on the main set at temperature 0. The match is for those three seeds.
-- The held-out run is one seed (42). The oracle compares the model with the author's labels. On that run the narrative check was 50%, so the verdict is NEEDS PM REVIEW.
+- The held-out run is one seed (42). The oracle compares the model with the author's labels. Narrative is 8/8, so the verdict is ROADMAP READY. The run before this prompt was 50% and NEEDS PM REVIEW.
 - Severity on the main set is 59.4% and it still enters Impact. The gate leaves it as a WARNING. A stricter rubric raised it to 71.9% and cut the narrative check from 10/10 to 9/10, so the rubric was reverted.
-- The model is local, 14B (`qwen2.5:14b`), one signal at a time. Full runs took 426 s, 547 s and 532 s.
+- The model is local, 14B (`qwen2.5:14b`), one signal at a time. Full runs took 506 s, 493 s and 514 s.
 - The webhook is off. Launch is the Execute button or `scripts/run_cli.sh`.
 - Effort is a number from the catalog, not a measurement.
 
