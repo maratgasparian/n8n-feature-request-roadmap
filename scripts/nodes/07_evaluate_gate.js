@@ -41,7 +41,7 @@ const report = {
   roadmap: st.scored.ranked.slice(0, cfg.top_n).map((f) => ({ ...f, rationale: (st.narrative.items.find((i) => i.feature_id === f.feature_id) || {}).rationale, rationale_source: (st.narrative.items.find((i) => i.feature_id === f.feature_id) || {}).rationale_source })),
   below_cutoff: st.scored.ranked.slice(cfg.top_n).map((f) => ({ feature_id: f.feature_id, name: f.name, rank: f.rank, rice_score: f.rice_score })),
   emerging_needs: st.scored.unsized,
-  narrative: { source: st.narrative.source, llm_pass_rate: st.narrative.llm_pass_rate, fallbacks: st.narrative.fallbacks, json_valid: st.narrative.json_valid,
+  narrative: { source: st.narrative.source, llm_pass_rate: st.narrative.llm_pass_rate, fallbacks: st.narrative.fallbacks, json_valid: st.narrative.json_valid, retried: !!st.narrative.retried,
     rejected: st.narrative.items.filter((i) => i.rationale_source === "template_fallback").map((i) => ({ feature_id: i.feature_id, llm_rationale: i.llm_rationale, unverified_numbers: i.check.unverified_numbers, no_numbers: !!i.check.no_numbers })) },
   evaluation: ev,
   gate,

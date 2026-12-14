@@ -184,18 +184,21 @@ def build_main_workflow(error_id):
     n.append(if_true("={{ $json.need_live_narrative }}", name="IF: Live Narrative?", position=[11 * X, y]))
     n.append(http_json("D. Write Rationales (Ollama)", f"{OLLAMA}/api/chat", "={{ $json.narrative_request }}", [12 * X, y - 220], 240000))
     n.append(code_node("6. Verify Narrative Numbers", code("06_verify_narrative.js"), [13 * X, y], "Every number checked against the calculation"))
-    n.append(code_node("7. Evaluation & Quality Gate", code("07_evaluate_gate.js"), [14 * X, y], "Metrics against the hidden labels"))
-    n.append(if_true("={{ $json.gate_pass }}", name="IF: Roadmap Ready?", position=[15 * X, y]))
-    n.append(code_node("Format Roadmap Ready", code("08_format_ready.js"), [16 * X, y - 220]))
-    n.append(code_node("Format Needs PM Review", code("09_format_review.js"), [16 * X, y + 220]))
-    n.append(code_node("Prepare Report Files", code("10_prepare_files.js"), [17 * X, y]))
-    n.append(convert_text("Convert JSON Report", "report_json_text", "={{ $json.report_paths.json }}", [18 * X, y - 220]))
-    n.append(write_file("Write JSON Report", "={{ $('Prepare Report Files').item.json.report_paths.json }}", [19 * X, y - 220]))
-    n.append(convert_text("Convert Markdown Report", "markdown", "={{ $json.report_paths.markdown }}", [18 * X, y + 220]))
-    n.append(write_file("Write Markdown Report", "={{ $('Prepare Report Files').item.json.report_paths.markdown }}", [19 * X, y + 220]))
-    n.append(node(name="Merge Report Writes", type="n8n-nodes-base.merge", typeVersion=3.2, position=[20 * X, y],
+    n.append(if_true("={{ $json.need_narrative_retry }}", name="IF: Retry Narrative?", position=[14 * X, y]))
+    n.append(http_json("D2. Retry Rationales (Ollama)", f"{OLLAMA}/api/chat", "={{ $json.narrative_retry_request }}", [15 * X, y - 220], 240000))
+    n.append(code_node("6b. Apply Narrative Retry", code("06b_apply_narrative_retry.js"), [16 * X, y - 220], "Same number check on the second draft"))
+    n.append(code_node("7. Evaluation & Quality Gate", code("07_evaluate_gate.js"), [17 * X, y], "Metrics against the hidden labels"))
+    n.append(if_true("={{ $json.gate_pass }}", name="IF: Roadmap Ready?", position=[18 * X, y]))
+    n.append(code_node("Format Roadmap Ready", code("08_format_ready.js"), [19 * X, y - 220]))
+    n.append(code_node("Format Needs PM Review", code("09_format_review.js"), [19 * X, y + 220]))
+    n.append(code_node("Prepare Report Files", code("10_prepare_files.js"), [20 * X, y]))
+    n.append(convert_text("Convert JSON Report", "report_json_text", "={{ $json.report_paths.json }}", [21 * X, y - 220]))
+    n.append(write_file("Write JSON Report", "={{ $('Prepare Report Files').item.json.report_paths.json }}", [22 * X, y - 220]))
+    n.append(convert_text("Convert Markdown Report", "markdown", "={{ $json.report_paths.markdown }}", [21 * X, y + 220]))
+    n.append(write_file("Write Markdown Report", "={{ $('Prepare Report Files').item.json.report_paths.markdown }}", [22 * X, y + 220]))
+    n.append(node(name="Merge Report Writes", type="n8n-nodes-base.merge", typeVersion=3.2, position=[23 * X, y],
                   parameters={"mode": "append", "numberInputs": 2}))
-    n.append(code_node("Final Summary", code("11_final.js"), [21 * X, y], "Verdict, top-5, gate, paths to the reports"))
+    n.append(code_node("Final Summary", code("11_final.js"), [24 * X, y], "Verdict, top-5, gate, paths to the reports"))
 
     W, H = 360, 400
     top = y - 1180  # above every node (the loop and live branches occupy y-440..y-220)
@@ -214,8 +217,8 @@ def build_main_workflow(error_id):
                [7 * X + 20, top], W + 40, H + 20, "green"),
         sticky("## 5. RICE in code\n\n**Reach** = unique accounts (duplicates from one customer are not counted twice).\n**Impact** = mean of (ARR / mean ARR) × severity × risk boost (renewal ≤90 days +0.5, churn flag +0.5, max ×2).\n**Confidence** = volume and source diversity × source credibility.\n**Effort** = the PM estimate from the catalog.\n\nNew needs with no effort are not ranked — they go to \"estimate required\".",
                [10 * X - 20, top], W + 60, H + 60, "blue"),
-        sticky("## D. Narrative + number check\n\nThe LLM writes only the rationale for the top 10, from facts that are already computed.\n\nCode checks **every number** in the text: it must match the calculation and sit next to the right unit (\"4 accounts\" = reach). No dates, quarters or percentages. A failure → template text.",
-               [12 * X - 20, top], W + 20, H, "purple"),
+        sticky("## D. Narrative + number check\n\nThe LLM writes only the rationale for the top 10, from facts that are already computed. Each rationale must cite at least one number from those facts.\n\nCode checks every number in the text: it must match the calculation and sit next to the right unit (\"4 accounts\" = reach). No dates, quarters or percentages. A failed item is sent back once, and the second draft goes through the same check. A second failure becomes template text. The gate does not count the template as a pass.",
+               [12 * X - 20, top], W + 20, H + 40, "purple"),
         sticky("## 7. Evaluation and quality gate\n\nComparison with the hidden labels: precision/recall of request detection, share of verbatim quotes, feature-link accuracy, pairwise cluster F1, resistance to injection, and **ranking against the oracle** (the same scoring on the reference labels).\n\nThe gate decides: ROADMAP READY or NEEDS PM REVIEW.",
                [14 * X - 20, top], W + 40, H, "red"),
         sticky("## 8. Report\n\nMarkdown + JSON in `~/.n8n-files/n8n-feature-roadmap/reports/`. Nothing goes to Slack, Notion or email.\n\nFinal Summary shows the verdict, top-5 and gate inside n8n.",
@@ -243,7 +246,11 @@ def build_main_workflow(error_id):
         ("IF: Live Narrative?", "D. Write Rationales (Ollama)", 0),
         ("IF: Live Narrative?", "6. Verify Narrative Numbers", 1),
         ("D. Write Rationales (Ollama)", "6. Verify Narrative Numbers"),
-        ("6. Verify Narrative Numbers", "7. Evaluation & Quality Gate"),
+        ("6. Verify Narrative Numbers", "IF: Retry Narrative?"),
+        ("IF: Retry Narrative?", "D2. Retry Rationales (Ollama)", 0),
+        ("IF: Retry Narrative?", "7. Evaluation & Quality Gate", 1),
+        ("D2. Retry Rationales (Ollama)", "6b. Apply Narrative Retry"),
+        ("6b. Apply Narrative Retry", "7. Evaluation & Quality Gate"),
         ("7. Evaluation & Quality Gate", "IF: Roadmap Ready?"),
         ("IF: Roadmap Ready?", "Format Roadmap Ready", 0),
         ("IF: Roadmap Ready?", "Format Needs PM Review", 1),

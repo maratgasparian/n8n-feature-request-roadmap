@@ -74,7 +74,8 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   L.push(`  - pipeline: ${ev.ranking.predicted_order.join(" > ")}`);
   L.push(`  - oracle:   ${ev.ranking.oracle_order.join(" > ")}`);
   L.push(`- Keyword cross-check: agreement ${pctStr(report.pipeline.keyword_agreement_rate)}; disagreements in review: ${report.pipeline.keyword_disagreements.length}`);
-  L.push(`- Narrative: source ${report.narrative.source}, passed the number check ${pctStr(report.narrative.llm_pass_rate)}, replaced by a template ${report.narrative.fallbacks}`);
+  const retryNote = report.narrative && report.narrative.retried ? ", one retry" : "";
+  L.push(`- Narrative: source ${report.narrative.source}, passed the number check ${pctStr(report.narrative.llm_pass_rate)}${retryNote}, replaced by a template ${report.narrative.fallbacks}`);
   L.push("");
   L.push("## PM review queue", "");
   const review = [];
