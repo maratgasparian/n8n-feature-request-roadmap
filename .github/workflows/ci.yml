@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: node scripts/test_logic.js
+      - name: Offline mock smoke tests
+        run: |
+          node scripts/simulate.js
+          node scripts/simulate.js --noisy
+          node scripts/simulate.js --quick
+          node scripts/simulate.js --dataset heldout
+          node scripts/simulate.js --md > /tmp/mock-report.md
+          node scripts/simulate.js --help
+      - name: Python syntax
+        run: python3 -m py_compile scripts/build_and_upload.py scripts/record_fixtures.py
+      - name: Workflow Code nodes match scripts
+        run: python3 scripts/build_and_upload.py --check
+      - name: CLI help
+        run: bash scripts/run_cli.sh --help

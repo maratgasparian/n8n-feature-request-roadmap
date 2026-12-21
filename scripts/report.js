@@ -14,6 +14,10 @@ function renderMarkdown(report, verdictTitle, verdictText) {
   L.push(`**Verdict:** ${verdictText}`, "");
   L.push(`- Time: ${report.generated_at}`);
   L.push(`- Mode: **${report.mode}** (${report.mode_reason})${report.mock ? ". MOCK: model answers are not live" : ""}; answer sources: ${report.output_sources.join(", ")}`);
+  const groupingSource = report.pipeline && report.pipeline.grouping ? report.pipeline.grouping.source : null;
+  if ((report.output_sources || []).includes("synthetic_from_ground_truth") || groupingSource === "synthetic_from_ground_truth") {
+    L.push("- MOCK disclosure: some answers are synthetic_from_ground_truth, built from hand labels. They are not a recorded LLM replay.");
+  }
   if (report.simulate_noisy_extraction) L.push(`- ⚠️ simulate_noisy_extraction=true: some answers are intentionally corrupted to demonstrate the gate`);
   const datasetName = report.dataset && report.dataset.name ? report.dataset.name : "main";
   L.push(`- Model: ${report.model}; seed: ${report.seed == null ? "n/a" : report.seed}; dataset: ${datasetName}`);

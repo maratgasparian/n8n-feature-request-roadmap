@@ -51,12 +51,33 @@ function applyRunOverrides(config, body, env) {
   }
   config.quick_demo = config.quick_demo === true || config.quick_demo === "true";
   config.simulate_noisy_extraction = config.simulate_noisy_extraction === true || config.simulate_noisy_extraction === "true";
-  config.seed = Number(config.seed);
-  if (!Number.isInteger(config.seed)) throw new Error("seed must be an integer");
+  config.seed = parseSeed(config.seed);
   if (!["auto", "ollama", "mock"].includes(String(config.llm_mode))) throw new Error("llm_mode must be auto | ollama | mock");
   if (!["main", "heldout"].includes(String(config.dataset))) throw new Error("dataset must be main | heldout");
   if (config.quick_demo && config.dataset === "heldout") throw new Error("quick_demo applies only to the main dataset");
   return config;
+}
+function parseSeed(value) {
+  if (typeof value === "boolean" || value == null) throw new Error("seed must be an integer");
+  if (typeof value === "number") {
+    if (!Number.isInteger(value)) throw new Error("seed must be an integer");
+    return value;
+  }
+  if (typeof value === "string" && /^-?\d+$/.test(value.trim())) return Number(value.trim());
+  throw new Error("seed must be an integer");
+}
+function readHomeDir() {
+  if (typeof process !== "undefined" && process.env) {
+    const home = process.env.HOME || process.env.USERPROFILE;
+    if (home) return home;
+  }
+  try {
+    if (typeof $env !== "undefined" && $env) {
+      const home = $env.HOME || $env.USERPROFILE;
+      if (home) return home;
+    }
+  } catch (err) {}
+  return null;
 }
 
 function extractJson(text) {
@@ -371,15 +392,14 @@ function scoreFeatures(rows, cfg) {
 }
 
 // ---------- Stage D: narrative with number verification ----------
-// Node unit tests have process.env. The n8n JS task runner does not, and $env is blocked there,
-// so the runner falls back to the reports directory the local file allowlist already permits.
+// Resolve the reports directory from HOME when it is available. The n8n UI task
+// runner may hide process and block $env, so a missing home falls back to a
+// relative reports path instead of throwing or using a personal directory.
 function defaultReportDir() {
-  const suffix = "/.n8n-files/n8n-feature-roadmap/reports";
-  if (typeof process !== "undefined" && process.env) {
-    const home = process.env.HOME || process.env.USERPROFILE;
-    if (home) return home + suffix;
-  }
-  return "/Users/marat" + suffix;
+  const relative = ".n8n-files/n8n-feature-roadmap/reports";
+  const home = readHomeDir();
+  if (home) return home.replace(/\/+$/, "") + "/" + relative;
+  return relative;
 }
 function fmtEur(x) {
   if (x === 0) return "€0";
@@ -733,5 +753,5 @@ module.exports = {
   injectionResisted, keywordMatches, keywordVerdict, tokens, jaccard, lexicalGroups, buildGroupingMessages, validateGrouping, assignClusters,
   daysBetween, accountRisk, confidenceFor, scoreFeatures, defaultReportDir, fmtEur, narrativeFacts, numberTokens, verifyNarrative, templateRationale,
   buildNarrativeMessages, narrativeFailureReason, buildNarrativeRetryMessages, applyNarrative, applyNarrativeRetry, prf, topKOverlap, spearman, evaluateRun, evaluateGate, mockExtraction, mockGrouping, mockNarrative,
-  ollamaRequest, parseOllamaHttp, syntheticExtraction, injectNoise, allSignals, labelFor, applyRunOverrides,
+  ollamaRequest, parseOllamaHttp, syntheticExtraction, injectNoise, allSignals, labelFor, applyRunOverrides, parseSeed,
 };

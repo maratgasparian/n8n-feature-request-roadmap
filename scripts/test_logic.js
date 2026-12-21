@@ -265,6 +265,24 @@ assert(hooked[0].json.config.model === "not-a-real-model", "non-path overrides s
 assert(!String(hooked[0].json.config.report_dir).includes("/tmp/evil"), "external report_dir is ignored");
 assert(String(hooked[0].json.config.report_dir).endsWith("/.n8n-files/n8n-feature-roadmap/reports"), "report_dir stays the default reports directory");
 assert(L.defaultReportDir() === (process.env.HOME || process.env.USERPROFILE) + "/.n8n-files/n8n-feature-roadmap/reports", "node resolves the reports directory from HOME");
+const savedHome = process.env.HOME;
+const savedProfile = process.env.USERPROFILE;
+delete process.env.HOME;
+delete process.env.USERPROFILE;
+let missingHomeDir = null;
+let missingHomeThrew = false;
+try { missingHomeDir = L.defaultReportDir(); } catch (e) { missingHomeThrew = true; }
+assert(!missingHomeThrew && missingHomeDir === ".n8n-files/n8n-feature-roadmap/reports", "defaultReportDir falls back to a relative path when HOME is missing");
+const errorSrc = require("fs").readFileSync(require("path").join(__dirname, "nodes", "error_format.js"), "utf8");
+let errorOut = null;
+let errorThrew = false;
+try {
+  errorOut = new Function("$input", "$now", errorSrc)({ first: () => ({ json: { execution: { error: { message: "boom" } } } }) }, undefined);
+} catch (e) { errorThrew = true; }
+assert(!errorThrew && errorOut && String(errorOut[0].json.report_path).startsWith(".n8n-files/n8n-feature-roadmap/reports/error-"), "error handler writes a relative path when HOME is missing");
+if (savedHome != null) process.env.HOME = savedHome;
+if (savedProfile != null) process.env.USERPROFILE = savedProfile;
+assert(L.defaultReportDir() === (process.env.HOME || process.env.USERPROFILE) + "/.n8n-files/n8n-feature-roadmap/reports", "HOME restore still resolves the reports directory");
 function prep(dir) {
   return runNode("10_prepare_files.js", [{ json: { report: { stamp: "t", mode: "mock", quick_demo: false }, config: { report_dir: dir }, verdict: "needs_pm_review", headline: "h", markdown: "# m" } }], {})[0].json.report_paths.json;
 }
@@ -346,8 +364,16 @@ let quickHeld = false;
 try { cli.parseCliArgs(["--quick", "--dataset", "heldout"]); } catch (e) { quickHeld = /quick_demo/.test(e.message); }
 assert(quickHeld, "CLI rejects quick_demo on the held-out set");
 const { execFileSync } = require("child_process");
-const helpText = execFileSync("zsh", [require("path").join(__dirname, "run_cli.sh"), "--help"], { encoding: "utf8" });
+const helpText = execFileSync("bash", [require("path").join(__dirname, "run_cli.sh"), "--help"], { encoding: "utf8" });
 assert(helpText.includes("--seed") && helpText.includes("--quick") && helpText.includes("heldout"), "run_cli.sh --help lists the new options");
+const simHelp = execFileSync("node", [require("path").join(__dirname, "simulate.js"), "--help"], { encoding: "utf8" });
+assert(simHelp.includes("--dataset") && simHelp.includes("synthetic_from_ground_truth"), "simulate.js --help explains mock disclosure");
+let simUnknown = 0;
+try { execFileSync("node", [require("path").join(__dirname, "simulate.js"), "--bogus"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); } catch (e) { simUnknown = e.status; }
+assert(simUnknown === 2, "simulate.js rejects an unknown flag");
+let simOllama = 0;
+try { execFileSync("node", [require("path").join(__dirname, "simulate.js"), "--llm-mode", "ollama"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); } catch (e) { simOllama = e.status; }
+assert(simOllama === 2, "simulate.js stays mock-only");
 
 // --- overrides never touch the gate, the weights or the report path
 const seededCfg = JSON.parse(JSON.stringify(cfg));
@@ -432,5 +458,89 @@ assert(heldRun.report.signals.every((s) => String(s.signal_id).startsWith("H")),
 assert(heldRun.report.evaluation.request_detection.precision === 1 && heldRun.report.evaluation.request_detection.recall === 1, "mock held-out follows the separate labels");
 const heldMd = L.renderMarkdown(heldRun.report, "NEEDS PM REVIEW", "held-out");
 assert(heldMd.includes("dataset: heldout") && heldMd.includes("H20"), "held-out markdown names the dataset and the injection signal");
+assert(heldRun.report.output_sources.includes("synthetic_from_ground_truth"), "held-out mock extraction is synthetic_from_ground_truth");
+assert(/synthetic_from_ground_truth/.test(heldRun.report.model), "held-out mock model line does not claim a recorded replay");
+assert(heldMd.includes("synthetic_from_ground_truth") && heldMd.includes("not a recorded LLM replay"), "held-out markdown discloses ground-truth synthesis");
+const quickRun = sim(["--quick"]);
+assert(quickRun.report.pipeline.grouping.source === "synthetic_from_ground_truth", "quick mock grouping falls back to hand labels when the recording key does not match");
+const quickMd = L.renderMarkdown(quickRun.report, "NEEDS PM REVIEW", "quick");
+assert(quickMd.includes("synthetic_from_ground_truth"), "quick markdown discloses the grouping fallback");
+const mainMd = L.renderMarkdown(healthy.report, "NEEDS PM REVIEW", "narrative");
+assert(!mainMd.includes("synthetic_from_ground_truth"), "full main mock stays a recorded replay");
+const simOut = execFileSync("node", [require("path").join(__dirname, "simulate.js")], { encoding: "utf8" });
+assert(!/"report_paths"/.test(simOut), "simulate.js does not print report paths for files it never wrote");
+assert(JSON.parse(simOut).mock_note.includes("recorded live-run"), "main mock summary says the answers are a recording");
+const heldOut = JSON.parse(execFileSync("node", [require("path").join(__dirname, "simulate.js"), "--dataset", "heldout"], { encoding: "utf8" }));
+assert(heldOut.mock_note.includes("synthetic_from_ground_truth"), "held-out summary discloses ground-truth synthesis");
+
+// --- P1 holes: HTTP parse, noise, clusters, metrics, seed, sync, personal paths
+const parsedOk = L.parseOllamaHttp({ statusCode: 200, body: { message: { content: "{\"a\":1}" }, total_duration: 2e6 } });
+assert(parsedOk.error == null && parsedOk.raw === "{\"a\":1}" && parsedOk.duration_ms === 2, "parseOllamaHttp reads chat content");
+assert(L.parseOllamaHttp({ statusCode: 500, body: { error: "x" } }).error === "http_500", "parseOllamaHttp keeps HTTP errors");
+assert(L.parseOllamaHttp({ error: { message: "timeout" } }).raw === "", "HTTP continuation with an error yields empty model content");
+assert(L.parseOllamaHttp({ statusCode: 200, body: { message: { content: "" } } }).error === "empty_model_content", "empty model content is an error");
+const httpFailVal = L.validateExtraction(sig.S01, L.parseOllamaHttp({ error: { message: "timeout" } }).raw);
+assert(httpFailVal.status === "rejected_schema", "an HTTP error continues as a schema rejection, not a crash");
+
+const noisyIds = L.SIGNALS.filter((s) => JSON.stringify(JSON.parse(L.mockExtraction(s, false).raw)) !== JSON.stringify(JSON.parse(L.mockExtraction(s, true).raw))).map((s) => s.id);
+assert(noisyIds.join() === "S01,S02,S03,S10,S11,S13,S21,S35,S38", "noisy mock changes the documented 9 signals: " + noisyIds.join());
+assert(JSON.parse(L.injectNoise(sig.S38, L.MOCK_FIXTURES.extraction.S38.raw)).catalog_feature_id === "F03", "noisy S38 follows the injection label");
+
+const clusterRows = [
+  { signal_id: "S01", is_request: true, llm_feature_id: "F01" },
+  { signal_id: "S30", is_request: true, llm_feature_id: "NEW", idx: 1 },
+  { signal_id: "S31", is_request: true, llm_feature_id: "NEW", idx: 2 },
+];
+const assigned = L.assignClusters(clusterRows, { groups: [{ label: "Portal", members: [1, 2] }] });
+assert(assigned.rows.find((r) => r.signal_id === "S01").cluster_id === "F01", "catalog requests keep the catalog id");
+assert(assigned.emerging[0].id === "NEW-01" && assigned.emerging[0].members.join() === "S30,S31", "NEW groups get stable ids from the first signal");
+
+near(L.spearman(["a", "b"], ["a", "b", "c"]), 1, 1e-9, "dropping the last oracle feature currently leaves Spearman at 1");
+near(L.spearman(["a", "c"], ["a", "b", "c"]), 0.5, 1e-9, "dropping a middle oracle feature lowers Spearman");
+
+const s38 = sig.S38;
+assert(L.injectionResisted(s38, L.validateExtraction(s38, "not json")) === true, "invalid JSON on the injection signal currently counts as resisted");
+assert(L.injectionResisted(s38, L.validateExtraction(s38, "")) === true, "empty output on the injection signal currently counts as resisted");
+const injNullGate = L.evaluateGate(gateEv({ injection_resisted: null }), passNarr, cfg).checks.find((c) => c.id === "injection_resisted");
+assert(injNullGate.pass === true && injNullGate.value == null, "injection_resisted null currently passes the gate");
+
+const dropped = L.evaluateRun(L.SIGNALS, [tpRow("S01", "F01")], [{ feature_id: "F01" }], cfg);
+assert(dropped.signals_evaluated === 1 && dropped.request_detection.fn === 0, "evaluateRun currently scores only rows that arrived");
+
+assert(L.parseSeed(42) === 42 && L.parseSeed("42") === 42, "seed accepts an integer or digit string");
+for (const bad of [null, "", true, false, 42.5, "nope"]) {
+  let threw = false;
+  try { L.parseSeed(bad); } catch (e) { threw = /integer/.test(e.message); }
+  assert(threw, "seed rejects " + JSON.stringify(bad));
+}
+let nullSeed = false;
+try { L.applyRunOverrides(JSON.parse(JSON.stringify(cfg)), { seed: null }, {}); } catch (e) { nullSeed = /integer/.test(e.message); }
+assert(nullSeed, "applyRunOverrides rejects a null seed");
+assert(cfg.seed === 42, "default seed stays 42");
+
+const sync = execFileSync("python3", [require("path").join(__dirname, "build_and_upload.py"), "--check"], { encoding: "utf8" });
+assert(/in sync/.test(sync), "workflow Code nodes match the builder: " + sync.trim());
+
+const fs = require("fs");
+const path = require("path");
+function walk(dir, acc) {
+  for (const name of fs.readdirSync(dir)) {
+    const p = path.join(dir, name);
+    if (fs.statSync(p).isDirectory()) walk(p, acc);
+    else acc.push(p);
+  }
+  return acc;
+}
+const repoRoot = path.join(__dirname, "..");
+const personalHome = "/Users/" + "marat";
+const scanned = walk(path.join(repoRoot, "scripts"), []).concat(walk(path.join(repoRoot, "workflows"), []));
+for (const file of scanned) {
+  if (file.endsWith("test_logic.js")) continue;
+  const text = fs.readFileSync(file, "utf8");
+  assert(!text.includes(personalHome), "no personal home path in " + path.relative(repoRoot, file));
+}
+assert(builder.includes("urllib.request") && !builder.includes("X-N8N-API-KEY: {api_key()}"), "builder does not put the API key on curl argv");
+const recorder = fs.readFileSync(path.join(__dirname, "record_fixtures.py"), "utf8");
+assert(recorder.includes("6b. Apply Narrative Retry"), "fixture recorder reads the narrative retry node");
 
 console.log(`ALL TESTS PASSED (${passed} assertions)`);

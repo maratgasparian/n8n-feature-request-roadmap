@@ -4,13 +4,15 @@
 Never prints the API key. Usage:
   python3 scripts/build_and_upload.py           # build JSON + create/update in n8n
   python3 scripts/build_and_upload.py --dry-run # only write workflows/*.json
+  python3 scripts/build_and_upload.py --check   # fail if Code nodes drifted from scripts/
 """
 from __future__ import annotations
 
 import json
 import re
-import subprocess
 import sys
+import urllib.error
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -271,17 +273,18 @@ def build_main_workflow(error_id):
 
 
 def curl_json(method, url, payload=None):
-    cmd = ["curl", "-sS", "-X", method, "-H", f"X-N8N-API-KEY: {api_key()}", "-H", "Content-Type: application/json",
-           "-w", "\n__HTTP_STATUS__:%{http_code}", url]
-    data = None
-    if payload is not None:
-        cmd.extend(["--data-binary", "@-"])
-        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    proc = subprocess.run(cmd, input=data, capture_output=True)
-    if proc.returncode != 0:
-        raise RuntimeError(proc.stderr.decode()[:2000])
-    body, _, status = proc.stdout.decode("utf-8").rpartition("\n__HTTP_STATUS__:")
-    return int(status), (json.loads(body) if body.strip() else None)
+    """Call the local n8n API. The key stays in the request header, not in process argv."""
+    data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("X-N8N-API-KEY", api_key())
+    req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req) as resp:
+            body = resp.read().decode("utf-8")
+            return resp.status, (json.loads(body) if body.strip() else None)
+    except urllib.error.HTTPError as err:
+        body = err.read().decode("utf-8")
+        return err.code, (json.loads(body) if body.strip() else None)
 
 
 def reuse_ids(wf):
@@ -314,10 +317,52 @@ def reuse_ids(wf):
     return wf
 
 
+def workflow_path(wf):
+    safe = re.sub(r"[^A-Za-z0-9_-]+", "_", wf["name"]).strip("_")
+    return ROOT / "workflows" / f"{safe}.json"
+
+
+def existing_error_workflow_id():
+    path = ROOT / "workflows" / "Feature_Request_Roadmap_Prioritization.json"
+    if not path.exists():
+        return None
+    old = json.loads(path.read_text(encoding="utf-8"))
+    return (old.get("settings") or {}).get("errorWorkflow")
+
+
+def code_nodes(wf):
+    return {n["name"]: (n.get("parameters") or {}).get("jsCode") for n in wf.get("nodes", []) if n.get("type") == "n8n-nodes-base.code"}
+
+
+def check_sync():
+    expected = [
+        reuse_ids(build_error_workflow()),
+        reuse_ids(build_main_workflow(existing_error_workflow_id())),
+    ]
+    ok = True
+    for wf in expected:
+        path = workflow_path(wf)
+        if not path.exists():
+            print("missing", path)
+            ok = False
+            continue
+        actual = json.loads(path.read_text(encoding="utf-8"))
+        want, got = code_nodes(wf), code_nodes(actual)
+        if want != got:
+            ok = False
+            missing = sorted(set(want) - set(got))
+            extra = sorted(set(got) - set(want))
+            changed = sorted(name for name in want if name in got and want[name] != got[name])
+            print("out of sync", path.name, "missing", missing, "extra", extra, "changed", changed)
+        else:
+            print("in sync", path.name)
+    if not ok:
+        raise SystemExit(1)
+
+
 def save_json(wf):
     reuse_ids(wf)
-    safe = re.sub(r"[^A-Za-z0-9_-]+", "_", wf["name"]).strip("_")
-    path = ROOT / "workflows" / f"{safe}.json"
+    path = workflow_path(wf)
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(wf, ensure_ascii=False, indent=2), encoding="utf-8")
     print("wrote", path)
@@ -352,9 +397,12 @@ def main():
             DEFAULT_OVERRIDES[k] = v
     if DEFAULT_OVERRIDES:
         print("config overrides:", DEFAULT_OVERRIDES)
+    if "--check" in sys.argv:
+        check_sync()
+        return
     if "--dry-run" in sys.argv:
         save_json(build_error_workflow())
-        save_json(build_main_workflow(None))
+        save_json(build_main_workflow(existing_error_workflow_id()))
         return
     existing = list_workflows()
     err = upsert(build_error_workflow(), existing)

@@ -56,10 +56,20 @@ def main():
     if st5["grouping"]["source"] == "live_ollama" and st5["grouping"]["raw"]:
         ids = [i["signal_id"] for i in st4["new_items"]]
         fx["grouping"] = [g for g in fx["grouping"] if g["input_signal_ids"] != ids] + [{"input_signal_ids": ids, "raw": st5["grouping"]["raw"]}]
-    st6 = node_json(run_data, "6. Verify Narrative Numbers")[0]
-    if st6["narrative"]["source"] == "live_ollama" and st6["narrative"]["raw"]:
+    st6_runs = node_json(run_data, "6. Verify Narrative Numbers")
+    st6b_runs = node_json(run_data, "6b. Apply Narrative Retry")
+    st6 = (st6b_runs or st6_runs or [None])[0]
+    if st6 and st6.get("narrative", {}).get("source") == "live_ollama":
+        narr = st6["narrative"]
         facts = st5["facts"]
-        fx["narrative"] = [n for n in fx["narrative"] if n["facts"] != facts] + [{"facts": facts, "raw": st6["narrative"]["raw"]}]
+        items = []
+        for item in narr.get("items") or []:
+            rationale = item.get("llm_rationale")
+            if rationale:
+                items.append({"feature_id": item["feature_id"], "rationale": rationale})
+        raw = json.dumps({"items": items}, ensure_ascii=False) if items else (narr.get("retry_raw") or narr.get("raw"))
+        if raw:
+            fx["narrative"] = [n for n in fx["narrative"] if n["facts"] != facts] + [{"facts": facts, "raw": raw}]
     from datetime import datetime
     from zoneinfo import ZoneInfo
     started = datetime.fromisoformat(data["startedAt"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
