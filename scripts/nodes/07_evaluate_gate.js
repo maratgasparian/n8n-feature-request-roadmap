@@ -20,7 +20,10 @@ const report = {
   mode, mode_reason: st.rows[0] && st.rows[0].mode_reason,
   mock: mode !== "ollama", output_sources: outputSources,
   simulate_noisy_extraction: cfg.simulate_noisy_extraction,
-  model: mode === "ollama" ? cfg.model : (typeof MOCK_FIXTURES !== "undefined" && MOCK_FIXTURES.model ? "replay of " + MOCK_FIXTURES.model + " (" + MOCK_FIXTURES.recorded_at + ")" : "synthetic"),
+  model: mode === "ollama" ? cfg.model
+    : (outputSources.includes("synthetic_from_ground_truth") && !outputSources.includes("recorded_live_run")
+      ? "synthetic_from_ground_truth (hand labels, not a recorded LLM replay)"
+      : (typeof MOCK_FIXTURES !== "undefined" && MOCK_FIXTURES.model ? "replay of " + MOCK_FIXTURES.model + " (" + MOCK_FIXTURES.recorded_at + ")" : "synthetic")),
   quick_demo: cfg.quick_demo,
   seed: cfg.seed,
   as_of_date: cfg.as_of_date,

@@ -17,11 +17,15 @@ const markdown = [
 ].join("\n");
 function reportsDir() {
   const suffix = "/.n8n-files/n8n-feature-roadmap/reports";
-  if (typeof process !== "undefined" && process.env) {
-    const home = process.env.HOME || process.env.USERPROFILE;
-    if (home) return home + suffix;
+  let home = null;
+  if (typeof process !== "undefined" && process.env) home = process.env.HOME || process.env.USERPROFILE || null;
+  if (!home) {
+    try {
+      if (typeof $env !== "undefined" && $env) home = $env.HOME || $env.USERPROFILE || null;
+    } catch (err) {}
   }
-  return "/Users/marat" + suffix;
+  if (!home) throw new Error("HOME is not set; cannot resolve the reports directory");
+  return home + suffix;
 }
 const path = `${reportsDir()}/error-${clock.stamp}.md`;
 return [{ json: { headline, markdown, report_path: path, workflow, execution_id: execution.id } }];
