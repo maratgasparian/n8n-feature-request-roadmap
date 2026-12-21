@@ -62,7 +62,10 @@ flowchart LR
   check -->|pass| gate[Eval and quality gate]
   check -->|fail once| retry[One narrative retry]
   retry --> check2[Same number fact-check]
-  check2 --> gate
+  check2 -->|pass| gate
+  check2 -->|2nd fail| template[Template fallback]
+  template --> narrFail[Gate fails narrative check]
+  narrFail --> gate
   gate --> reports[Markdown and JSON reports]
 ```
 
@@ -149,15 +152,8 @@ With local n8n and Ollama:
    - `quick_demo: true`: 14 of the 40 signals;
    - `simulate_noisy_extraction: true` (mock only): corrupts 9 recorded answers so the gate can fail.
 4. **Execute workflow**. If Ollama is off, `auto` falls back to mock.
-5. The result is in **Final Summary**. The full report is `roadmap-*.md` in `~/.n8n-files/n8n-feature-roadmap/reports/`. Sanitized samples are in [`examples/`](./examples/).
+5. The result is in **Final Summary**. The full report is `roadmap-*.md` in `~/.n8n-files/n8n-feature-roadmap/reports/`. If `HOME` is unavailable, the pipeline writes to `.n8n-files/n8n-feature-roadmap/reports`. Sanitized samples are in [`examples/`](./examples/).
 6. Stop with `Ctrl+C`. The webhook stays disabled.
-
-Local n8n links, after the workflows are loaded:
-
-- Main workflow: `Feature Request → Roadmap Prioritization`, http://localhost:5678/workflow/kHLZzx1g0SFFgxtd (`kHLZzx1g0SFFgxtd`)
-- Error handler: `Feature Roadmap - Error Handler`, http://localhost:5678/workflow/nRUduGbtW7kOLZSz (`nRUduGbtW7kOLZSz`)
-
-Both are **unpublished**. The webhook and the weekly schedule are **off** (`disabled: true` in the builder). The report is written only to local files. `report_dir` from an external request body is not accepted.
 
 Headless, once that workflow is loaded in local n8n:
 
@@ -177,9 +173,22 @@ python3 scripts/build_and_upload.py --dry-run
 python3 scripts/build_and_upload.py --check
 ```
 
-## One run
+<details>
+<summary>Local n8n links</summary>
 
-Live run of `qwen2.5:14b`, temperature 0, seed 42, 40 signals, `runtime_s` **506**. Verdict **ROADMAP READY**.
+After the workflows are loaded:
+
+- Main workflow: `Feature Request → Roadmap Prioritization`, http://localhost:5678/workflow/kHLZzx1g0SFFgxtd (`kHLZzx1g0SFFgxtd`)
+- Error handler: `Feature Roadmap - Error Handler`, http://localhost:5678/workflow/nRUduGbtW7kOLZSz (`nRUduGbtW7kOLZSz`)
+
+Both are unpublished. The webhook and the weekly schedule are off (`disabled: true` in the builder). The report is written only to local files. `report_dir` from an external request body is not accepted. `CONFIG_DEFAULTS.report_dir` stays the reports directory resolved above.
+
+</details>
+
+<details>
+<summary>One run, with thresholds</summary>
+
+Live run of `qwen2.5:14b`, temperature 0, seed 42, 40 signals, `runtime_s` **506**. Verdict **ROADMAP READY**. The same figures are in Quality at a glance.
 
 | Metric | Value | Threshold |
 |---|---:|---:|
@@ -195,6 +204,8 @@ Live run of `qwen2.5:14b`, temperature 0, seed 42, 40 signals, `runtime_s` **506
 Cluster accuracy is below 100% because S30 and S31 landed in one `NEW` and S32 in another, while all three are labeled `E01`.
 
 Top-5 of that same run: SAML SSO (RICE 6.582), Webhooks (3.319), Audit log (1.703), Role-based permissions (1.633), Multi-level approvals (1.611).
+
+</details>
 
 ### Mock and noisy
 
@@ -306,7 +317,7 @@ That is a blocker getting worse, so the rubric change was reverted. The held-out
 - `scripts/report.js`: Markdown
 - `scripts/mock_fixtures.js`: the recorded live extraction used by mock
 - `scripts/nodes/*.js`: node code
-- `scripts/test_logic.js`: 359 assertions. `scripts/simulate.js`: offline mock
+- `scripts/test_logic.js`: 362 assertions. `scripts/simulate.js`: offline mock
 - `scripts/cli_options.js`: flags for the headless runner
 - `scripts/build_and_upload.py`: build into local n8n. The API key is not printed
 - `scripts/record_fixtures.py`: re-record mock from an execution

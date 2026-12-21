@@ -392,13 +392,14 @@ function scoreFeatures(rows, cfg) {
 }
 
 // ---------- Stage D: narrative with number verification ----------
-// Resolve the reports directory from HOME. The n8n JS task runner may hide process,
-// and $env can be blocked, so a missing home directory is an error instead of a personal path.
+// Resolve the reports directory from HOME when it is available. The n8n UI task
+// runner may hide process and block $env, so a missing home falls back to a
+// relative reports path instead of throwing or using a personal directory.
 function defaultReportDir() {
-  const suffix = "/.n8n-files/n8n-feature-roadmap/reports";
+  const relative = ".n8n-files/n8n-feature-roadmap/reports";
   const home = readHomeDir();
-  if (home) return home + suffix;
-  throw new Error("HOME is not set; cannot resolve the reports directory");
+  if (home) return home.replace(/\/+$/, "") + "/" + relative;
+  return relative;
 }
 function fmtEur(x) {
   if (x === 0) return "€0";

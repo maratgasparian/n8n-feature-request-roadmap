@@ -16,7 +16,7 @@ const markdown = [
   (err.stack || JSON.stringify(input, null, 2)).toString().slice(0, 4000), "```", "",
 ].join("\n");
 function reportsDir() {
-  const suffix = "/.n8n-files/n8n-feature-roadmap/reports";
+  const relative = ".n8n-files/n8n-feature-roadmap/reports";
   let home = null;
   if (typeof process !== "undefined" && process.env) home = process.env.HOME || process.env.USERPROFILE || null;
   if (!home) {
@@ -24,8 +24,8 @@ function reportsDir() {
       if (typeof $env !== "undefined" && $env) home = $env.HOME || $env.USERPROFILE || null;
     } catch (err) {}
   }
-  if (!home) throw new Error("HOME is not set; cannot resolve the reports directory");
-  return home + suffix;
+  if (!home) return relative;
+  return String(home).replace(/\/+$/, "") + "/" + relative;
 }
 const path = `${reportsDir()}/error-${clock.stamp}.md`;
 return [{ json: { headline, markdown, report_path: path, workflow, execution_id: execution.id } }];

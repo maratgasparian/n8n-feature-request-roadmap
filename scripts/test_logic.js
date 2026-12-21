@@ -265,6 +265,24 @@ assert(hooked[0].json.config.model === "not-a-real-model", "non-path overrides s
 assert(!String(hooked[0].json.config.report_dir).includes("/tmp/evil"), "external report_dir is ignored");
 assert(String(hooked[0].json.config.report_dir).endsWith("/.n8n-files/n8n-feature-roadmap/reports"), "report_dir stays the default reports directory");
 assert(L.defaultReportDir() === (process.env.HOME || process.env.USERPROFILE) + "/.n8n-files/n8n-feature-roadmap/reports", "node resolves the reports directory from HOME");
+const savedHome = process.env.HOME;
+const savedProfile = process.env.USERPROFILE;
+delete process.env.HOME;
+delete process.env.USERPROFILE;
+let missingHomeDir = null;
+let missingHomeThrew = false;
+try { missingHomeDir = L.defaultReportDir(); } catch (e) { missingHomeThrew = true; }
+assert(!missingHomeThrew && missingHomeDir === ".n8n-files/n8n-feature-roadmap/reports", "defaultReportDir falls back to a relative path when HOME is missing");
+const errorSrc = require("fs").readFileSync(require("path").join(__dirname, "nodes", "error_format.js"), "utf8");
+let errorOut = null;
+let errorThrew = false;
+try {
+  errorOut = new Function("$input", "$now", errorSrc)({ first: () => ({ json: { execution: { error: { message: "boom" } } } }) }, undefined);
+} catch (e) { errorThrew = true; }
+assert(!errorThrew && errorOut && String(errorOut[0].json.report_path).startsWith(".n8n-files/n8n-feature-roadmap/reports/error-"), "error handler writes a relative path when HOME is missing");
+if (savedHome != null) process.env.HOME = savedHome;
+if (savedProfile != null) process.env.USERPROFILE = savedProfile;
+assert(L.defaultReportDir() === (process.env.HOME || process.env.USERPROFILE) + "/.n8n-files/n8n-feature-roadmap/reports", "HOME restore still resolves the reports directory");
 function prep(dir) {
   return runNode("10_prepare_files.js", [{ json: { report: { stamp: "t", mode: "mock", quick_demo: false }, config: { report_dir: dir }, verdict: "needs_pm_review", headline: "h", markdown: "# m" } }], {})[0].json.report_paths.json;
 }
